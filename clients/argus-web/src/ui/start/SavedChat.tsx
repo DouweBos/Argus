@@ -4,7 +4,7 @@
  * when the computer restarts.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   copyText,
   describeError,
@@ -17,7 +17,6 @@ import { openAgent } from "../../routing/open";
 import { chatKey, useChatsStore } from "../../stores/chats";
 import { useConnectionStore } from "../../stores/connection";
 import { capture } from "../../telemetry/telemetry";
-import { collectImageIds } from "../transcript/toolCallData";
 import {
   type MessageMenu,
   TranscriptMessage,
@@ -59,13 +58,12 @@ export function SavedChat({
   const repoRoot = session?.repo_root ?? null;
   const key = repoRoot ? chatKey(repoRoot, historyId) : "";
   const transcript = useChatsStore((s) => s.transcripts[key]);
-  const images = useChatsStore((s) => s.images);
   const chat = useChatsStore((s) =>
     repoRoot
       ? s.stoppedByRepo[repoRoot]?.find((c) => c.history_id === historyId)
       : undefined,
   );
-  const { loadStopped, loadTranscript, loadImage, resume, setPinned } =
+  const { loadStopped, loadTranscript, resume, setPinned } =
     useChatsStore();
   const [resuming, setResuming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,21 +77,9 @@ export function SavedChat({
   }, [connection, historyId, loadStopped, loadTranscript, repoRoot]);
 
   const messages = transcript?.messages;
-  const imageIds = useMemo(
-    () => (messages ? collectImageIds(messages) : []),
-    [messages],
-  );
-  useEffect(() => {
-    if (repoRoot) {
-      for (const id of imageIds) {
-        void loadImage(repoRoot, historyId, id);
-      }
-    }
-  }, [historyId, imageIds, loadImage, repoRoot]);
-
-  const imageSrc = useCallback(
-    (imageId: string) => images[`${key}:${imageId}`],
-    [images, key],
+  const imageScope = useMemo(
+    () => ({ repoRoot: repoRoot ?? "", historyId }),
+    [historyId, repoRoot],
   );
   const runnerName = useRunnerName(chat?.runner_id);
   const namesSenders = useMemo(
@@ -105,7 +91,7 @@ export function SavedChat({
       agentId={historyId}
       agentName={runnerName}
       header={mark?.header}
-      imageSrc={imageSrc}
+      imageScope={imageScope}
       live={false}
       menu={copyOnly}
       msg={msg}

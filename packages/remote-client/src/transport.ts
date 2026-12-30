@@ -125,6 +125,11 @@ export interface TransportOptions {
    * nobody answers is how a dead one is noticed rather than waited on.
    */
   keepalive?: KeepaliveOptions;
+  /**
+   * Declared through `connection.features` on every (re)connection, before
+   * resubscribing, so the host shapes even the first snapshot for them.
+   */
+  features?: string[];
 }
 
 export interface RequestOptions {
@@ -154,6 +159,7 @@ export class Transport {
   private readonly keepalive: Required<KeepaliveOptions> | null;
   private keepaliveTimer: ReturnType<typeof setInterval> | null = null;
   private pinging = false;
+  private readonly features: string[];
 
   constructor(
     private readonly credentials: HostCredentials,
@@ -161,6 +167,7 @@ export class Transport {
     options: TransportOptions = {},
   ) {
     this.timeoutMs = options.requestTimeoutMs ?? 15_000;
+    this.features = options.features ?? [];
     this.keepalive = options.keepalive
       ? {
           method: options.keepalive.method,
@@ -342,6 +349,12 @@ export class Transport {
       try {
         this.hs.readMessage(bytes);
         this.session = this.hs.session();
+        if (this.features.length > 0) {
+          // Older hosts reject the method as unknown; they send the old shapes.
+          this.request("connection.features", {
+            features: this.features,
+          }).catch(() => {});
+        }
         for (const agentId of this.subscriptions) {
           this.emitSubscribe(agentId, true);
         }

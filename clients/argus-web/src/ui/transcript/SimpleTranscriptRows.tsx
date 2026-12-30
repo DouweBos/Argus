@@ -10,9 +10,10 @@ import {
   timelineItemOf,
   transcriptTimeline,
 } from "@argus/client-core";
-import { Button, CalloutCard, ToolResultImage, WorkSteps } from "@argus/peacock";
+import { Button, CalloutCard, WorkSteps } from "@argus/peacock";
 import type { RemoteMessage, RemoteToolCall } from "../../lib/protocol";
 import { usePromptsStore } from "../../stores/prompts";
+import { ChatImage } from "./ChatImage";
 import { type DayRow, DayRows, type TimelineItemOf } from "./DayRows";
 import { isCallPending } from "./pendingCalls";
 import { pendingActions } from "./TranscriptMessage";
@@ -66,14 +67,12 @@ export function SimpleTranscriptRows({
   agentId,
   messages,
   agentRunning,
-  imageSrc,
   renderMessage,
   timelineItem = timelineItemOf,
 }: {
   agentId: string;
   messages: RemoteMessage[];
   agentRunning: boolean;
-  imageSrc: (imageId: string) => string | undefined;
   renderMessage: (msg: RemoteMessage, mark?: TimelineMark) => ReactNode;
   timelineItem?: TimelineItemOf;
 }) {
@@ -113,18 +112,20 @@ export function SimpleTranscriptRows({
           key: item.id,
           node: <WorkSteps labels={item.labels} working={item.working} />,
         };
-      case "image": {
-        const src = imageSrc(item.imageId);
-
+      case "image":
         return {
           key: item.id,
-          node: src && (
+          node: (
             <div className={styles.inset}>
-              <ToolResultImage alt="Your app" className={styles.screenshot} src={src} />
+              <ChatImage
+                alt="Your app"
+                className={styles.screenshot}
+                imageRef={item.image}
+                scope={{ agentId }}
+              />
             </div>
           ),
         };
-      }
       case "decision":
         return {
           key: item.id,

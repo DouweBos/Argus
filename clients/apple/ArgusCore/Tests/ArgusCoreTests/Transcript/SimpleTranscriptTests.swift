@@ -37,7 +37,7 @@ struct SimpleTranscriptTests {
       case .message(let m):
         "\(m.role.rawValue):\(m.textBlocks.joined())\(m.toolCalls.isEmpty ? "" : "+calls")"
       case .steps(_, let working, let labels): "\(working ? "working" : "done"):\(labels.joined(separator: " | "))"
-      case .image(_, let imageId): "image:\(imageId)"
+      case .image(_, let ref): "image:\(ref.imageId)"
       case .decision(_, _, _, let action): "decision:\(action)"
       }
     }

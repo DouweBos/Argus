@@ -101,6 +101,19 @@
             .navigationTitle("MCP Servers")
             .inlineNavigationTitle()
         },
+        // Images before their bytes arrive, at their own aspect ratio; the last doesn't say its size.
+        GalleryStory(
+          "transcript/image-loading", screen: false, chrome: false,
+          setup: { stage in GalleryFixtures.seedChatImages(stage.host, .loading) }
+        ) {
+          ChatImagesSample()
+        },
+        GalleryStory(
+          "transcript/image-failed", screen: false, chrome: false,
+          setup: { stage in GalleryFixtures.seedChatImages(stage.host, .failed) }
+        ) {
+          ChatImagesSample()
+        },
         GalleryStory("transcript/unsent-replies", screen: false, chrome: false) {
           VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Waiting for connection", count: waiting.count)
@@ -169,6 +182,24 @@
       }
     }
   }
+
+  /// A message's attachments and a screenshot the agent read, opened.
+  private struct ChatImagesSample: View {
+    var body: some View {
+      VStack(alignment: .leading, spacing: 16) {
+        TranscriptMessageView(agentKey: GalleryFixtures.transcriptAgent, message: GalleryFixtures.chatImageMessage)
+        ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.chatImageReadCall, depth: 0)
+          .environment(\.toolCardExpansion, openedReadCard)
+      }
+      .padding(16)
+    }
+  }
+
+  @MainActor private let openedReadCard: ToolCardExpansion = {
+    let expansion = ToolCardExpansion()
+    expansion.expanded[GalleryFixtures.chatImageReadCall.id] = true
+    return expansion
+  }()
 
   /// The hand-off card's story shows it opened.
   @MainActor private let openedAskCard: ToolCardExpansion = {

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.assistant.AssistantChangeSummary
+import dev.houwert.argus.core.images.ChatImageRef
 import dev.houwert.argus.core.routing.EntityLink
 import dev.houwert.argus.core.routing.WatchedCi
 import dev.houwert.argus.kit.json.stringValue
@@ -111,10 +112,10 @@ private fun ToolCard(call: RemoteToolCall, depth: Int, modifier: Modifier) {
   val pending = LocalPending.current
   val theme = ArgusTheme.colors
   val isPending = pending.isPending(call)
-  val resultImageIds = remember(call) {
-    call.resultBlocks.filterIsInstance<RemoteToolResultBlock.Image>().map { it.value.imageId }
+  val resultImages = remember(call) {
+    call.resultBlocks.filterIsInstance<RemoteToolResultBlock.Image>().map { ChatImageRef.of(it.value) }
   }
-  val autoExpanded = env.autoExpandImageReads && call.name == "Read" && resultImageIds.isNotEmpty()
+  val autoExpanded = env.autoExpandImageReads && call.name == "Read" && resultImages.isNotEmpty()
   val userExpanded = env.toolExpansion[call.id]
   val expanded = isPending || pending.hasPendingCall(call) || (userExpanded ?: autoExpanded)
   val shape = RoundedCornerShape(ArgusMetrics.radiusSmall)
@@ -136,7 +137,7 @@ private fun ToolCard(call: RemoteToolCall, depth: Int, modifier: Modifier) {
   ) {
     Header(call, isPending, expanded) { if (!isPending) env.toolExpansion[call.id] = !expanded }
     if (expanded) {
-      ExpandedBody(call, depth, isPending, diffLines, resultImageIds) { showingPlan = true }
+      ExpandedBody(call, depth, isPending, diffLines, resultImages) { showingPlan = true }
     } else if (diffLines != null) {
       DiffLinesView(diffLines)
     } else if (ToolCallSummary.isSubagent(call.name)) {
@@ -223,7 +224,7 @@ private fun ExpandedBody(
   depth: Int,
   isPending: Boolean,
   diffLines: List<DiffLine>?,
-  resultImageIds: List<String>,
+  resultImages: List<ChatImageRef>,
   onShowPlan: () -> Unit,
 ) {
   val theme = ArgusTheme.colors
@@ -260,7 +261,7 @@ private fun ExpandedBody(
             style = argusFont(11, mono = true), overflow = TextOverflow.Clip,
           )
         }
-        is RemoteToolResultBlock.Image -> TranscriptImage(block.value.imageId, siblings = resultImageIds, maxHeight = 220.dp)
+        is RemoteToolResultBlock.Image -> TranscriptImage(ChatImageRef.of(block.value), siblings = resultImages, maxHeight = 220.dp)
         is RemoteToolResultBlock.Unknown -> Unit
       }
     }

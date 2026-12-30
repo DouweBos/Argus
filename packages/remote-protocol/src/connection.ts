@@ -17,3 +17,18 @@ export const ConnectionTypedEventsParams = z.object({ on: z.boolean() });
 export type ConnectionTypedEventsParams = z.infer<
   typeof ConnectionTypedEventsParams
 >;
+
+/**
+ * Any connection. What the client understands beyond the baseline protocol,
+ * so the host can send newer shapes only to clients that read them. Replaces
+ * whatever an earlier call declared. Returns `{}`.
+ */
+export const CONNECTION_FEATURES = "connection.features";
+
+/** Transcript images carry `sha256`, `bytes` and size, fetched through `agents.chat_image`; raw transcripts keep refs instead of inline data. */
+export const CLIENT_FEATURE_IMAGE_REFS = "image_refs";
+
+export const ConnectionFeaturesParams = z.object({
+  features: z.array(z.string().max(64)).max(64),
+});
+export type ConnectionFeaturesParams = z.infer<typeof ConnectionFeaturesParams>;

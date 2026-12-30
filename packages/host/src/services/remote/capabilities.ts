@@ -45,10 +45,12 @@ import {
   recheckFlaggedAccounts,
   getUsageLimits,
 } from "@argus/claude-accounts";
+import { readChatImage } from "@argus/conversation/chatImages";
 import { liveCursor, readConversation } from "@argus/conversation/live";
 import {
   findImage,
   type RawConversation,
+  type RawImage,
   type RawMessage,
   toRemoteTasks,
   toRemoteTodos,
@@ -96,6 +98,7 @@ import {
   type RemoteSession,
   type RemoteStoppedAgent,
   type SlackOverview,
+  CLIENT_FEATURE_IMAGE_REFS,
 } from "@argus/remote-protocol";
 import { getEndpoints } from "@argus/tunnel";
 import type { z } from "zod";
@@ -121,6 +124,7 @@ import {
   loadHistoryIndex,
   searchChatHistory,
 } from "../agent/chatHistory";
+import { agentRepoRoot, chatImage } from "../agent/chatImages";
 import { agentContextWindow } from "../agent/contextWindow";
 import { showsPaused } from "../agent/lifecycleState";
 import { agentMcpControl } from "../agent/mcpControl";
@@ -476,6 +480,7 @@ import {
   toRemoteAutomationRun,
   updateRemoteAutomation,
 } from "./automationsRemote";
+import { clientHasFeature } from "./clientFeatures";
 import {
   compareScreenshot,
   createCompareRun,
@@ -900,6 +905,46 @@ export function toRemoteAgentCapabilities(
       model: a.model,
     })),
   };
+}
+
+/** The client declared `image_refs`: transcript images carry their sha256. */
+function imageRefs(ctx: GatewayContext): boolean {
+  return clientHasFeature(ctx.connectionId, CLIENT_FEATURE_IMAGE_REFS);
+}
+
+/** A transcript image's bytes for `agents.image`, read from the blob store when it's a ref. */
+function inlineImage(
+  repoRoot: string | null,
+  found: RawImage | null,
+  imageId: string,
+): { data: string; media_type: string } {
+  const data =
+    found?.data ??
+    (found?.ref && repoRoot
+      ? readWholeImage(repoRoot, found.ref.sha256)
+      : null);
+  if (!found || !data) {
+    throw new GatewayError("not_found", `no image ${imageId}`);
+  }
+
+  return { data, media_type: found.media_type };
+}
+
+function readWholeImage(repoRoot: string, sha256: string): string | null {
+  const chunks: Buffer[] = [];
+  let offset = 0;
+  for (;;) {
+    const chunk = readChatImage(repoRoot, sha256, offset);
+    if (!chunk) {
+      return null;
+    }
+    const bytes = Buffer.from(chunk.data, "base64");
+    chunks.push(bytes);
+    offset += bytes.length;
+    if (bytes.length === 0 || offset >= chunk.bytes) {
+      return Buffer.concat(chunks).toString("base64");
+    }
+  }
 }
 
 /** An agent's conversation, or throw a gateway error. */
@@ -1338,7 +1383,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     };
   },
 
-  "agents.transcript": async (params) => {
+  "agents.transcript": async (params, ctx) => {
     const { agent_id, after, before, limit } = parse(
       "agents.transcript",
       params,
@@ -1349,7 +1394,11 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const conv = liveTranscript(agent_id);
 
     return {
-      ...transcriptPage(conv, { after, before, limit }),
+      ...transcriptPage(
+        conv,
+        { after, before, limit },
+        { refs: imageRefs(ctx) },
+      ),
       ...(cursor ?? {}),
       tasks: toRemoteTasks(conv),
       todos: toRemoteTodos(conv),
@@ -1362,12 +1411,46 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
   "agents.image": async (params) => {
     const { agent_id, image_id } = parse("agents.image", params);
     const conv = liveTranscript(agent_id);
-    const found = findImage(conv, image_id);
-    if (!found) {
-      throw new GatewayError("not_found", `no image ${image_id}`);
-    }
 
-    return { data: found.data, media_type: found.media_type };
+    return inlineImage(
+      agentRepoRoot(agent_id),
+      findImage(conv, image_id),
+      image_id,
+    );
+  },
+
+  "agents.chat_image": async (params, ctx) => {
+    const { agent_id, repo_root, sha256, offset } = parse(
+      "agents.chat_image",
+      params,
+    );
+    if (!agent_id && !repo_root) {
+      throw new GatewayError(
+        "bad_request",
+        "agent_id or repo_root is required",
+      );
+    }
+    if (!agent_id && repo_root) {
+      requireKnownHistoryRoot(repo_root);
+    }
+    try {
+      return chatImage(
+        {
+          agentId: agent_id,
+          repoRoot: repo_root,
+          // A guest reads its agent's chat, not the whole project's store.
+          onlyShown: Boolean(ctx.scope),
+        },
+        sha256,
+        offset,
+        "remote",
+      );
+    } catch (e) {
+      throw new GatewayError(
+        e === "Invalid image sha256" ? "bad_request" : "not_found",
+        String(e),
+      );
+    }
   },
 
   "agents.stopped": async (params) => {
@@ -1407,7 +1490,7 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     return { agents };
   },
 
-  "agents.stopped_transcript": async (params) => {
+  "agents.stopped_transcript": async (params, ctx) => {
     const { repo_root, history_id, after, before, limit } = parse(
       "agents.stopped_transcript",
       params,
@@ -1416,7 +1499,11 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
     const conv = loadStoppedConversation(repo_root, history_id);
 
     return {
-      ...transcriptPage(conv, { after, before, limit }, { settled: true }),
+      ...transcriptPage(
+        conv,
+        { after, before, limit },
+        { settled: true, refs: imageRefs(ctx) },
+      ),
       model: conv.model ?? null,
     };
   },
@@ -1431,11 +1518,8 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
       loadStoppedConversation(repo_root, history_id),
       image_id,
     );
-    if (!found) {
-      throw new GatewayError("not_found", `no image ${image_id}`);
-    }
 
-    return { data: found.data, media_type: found.media_type };
+    return inlineImage(repo_root, found, image_id);
   },
 
   "agents.history_search": async (params) => {

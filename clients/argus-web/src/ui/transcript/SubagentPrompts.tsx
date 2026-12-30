@@ -4,22 +4,22 @@
  */
 
 import { useMemo } from "react";
+import type { ChatImageScope } from "@argus/client-core";
 import { CalloutCard, StatusBulb, ToolCall } from "@argus/peacock";
 import type { RemoteMessage } from "../../lib/protocol";
 import { usePromptsStore } from "../../stores/prompts";
 import { isCallPending, pendingSubagentCalls, promptTitle } from "./pendingCalls";
 import { pendingActions, renderMarkdown } from "./TranscriptMessage";
-import { type ImageBlock, toToolCallData } from "./toolCallData";
+import { ChatImage } from "./ChatImage";
+import { type ImageBlock, blockImageRef, toToolCallData } from "./toolCallData";
 import styles from "./SubagentPrompts.module.css";
 
 export function SubagentPrompts({
   agentId,
   messages,
-  imageSrc,
 }: {
   agentId: string;
   messages: RemoteMessage[];
-  imageSrc: (imageId: string) => string | undefined;
 }) {
   const prompts = usePromptsStore((s) => s.prompts);
   const answered = usePromptsStore((s) => s.answered);
@@ -34,8 +34,10 @@ export function SubagentPrompts({
   if (pending.length === 0) {
     return null;
   }
-  const resolveImageSrc = (block: ImageBlock) =>
-    block.imageId ? imageSrc(block.imageId) : undefined;
+  const scope: ChatImageScope = { agentId };
+  const renderImage = (block: ImageBlock) => (
+    <ChatImage imageRef={blockImageRef(block)} scope={scope} />
+  );
 
   return (
     <div className={styles.list}>
@@ -55,7 +57,7 @@ export function SubagentPrompts({
           >
             <ToolCall
               toolCall={{ ...toToolCallData(tc), pendingPermission: true }}
-              resolveImageSrc={resolveImageSrc}
+              renderImage={renderImage}
               renderMarkdown={renderMarkdown}
               pendingForm={pendingForm}
               permissionActions={permissionActions}

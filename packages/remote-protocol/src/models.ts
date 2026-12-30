@@ -356,17 +356,22 @@ export type RemoteQueuedMessage = z.infer<typeof RemoteQueuedMessage>;
 export const RemoteImageRef = z.object({
   image_id: z.string(),
   media_type: z.string(),
+  /**
+   * The blob's sha256, size and dimensions, sent to clients that declared
+   * `image_refs`: they fetch by `sha256` through `agents.chat_image` and cache
+   * across chats. Absent for an image the host keeps inline.
+   */
+  sha256: z.string().optional(),
+  bytes: z.number().int().nonnegative().optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
 });
 export type RemoteImageRef = z.infer<typeof RemoteImageRef>;
 
 /** A single block of a tool result — text or an image reference. */
 export const RemoteToolResultBlock = z.discriminatedUnion("type", [
   z.object({ type: z.literal("text"), text: z.string() }),
-  z.object({
-    type: z.literal("image"),
-    image_id: z.string(),
-    media_type: z.string(),
-  }),
+  RemoteImageRef.extend({ type: z.literal("image") }),
 ]);
 export type RemoteToolResultBlock = z.infer<typeof RemoteToolResultBlock>;
 

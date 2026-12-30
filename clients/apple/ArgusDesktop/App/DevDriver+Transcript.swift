@@ -249,7 +249,7 @@
       for (message, raw) in zip(messages, TranscriptFixture.saved(fixture)) {
         var ids = (message.images ?? []).map(\.imageId)
         for call in message.toolCalls {
-          for case .image(let id, _) in call.resultBlocks { ids.append(id) }
+          for case .image(let ref) in call.resultBlocks { ids.append(ref.imageId) }
         }
         let data =
           ((raw["images"] as? [[String: Any]])?.first?["data"] as? String)

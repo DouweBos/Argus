@@ -62,7 +62,8 @@ function configured(): ChatHistoryOptions {
   return options;
 }
 
-function historyDir(repoRoot: string): string {
+/** The project's history folder, whose `blobs/` holds every image its chats show. */
+export function historyDir(repoRoot: string): string {
   // Per project, not per purpose — automations must not get a second history.
   return configured().dir(repoRoot);
 }
@@ -255,7 +256,7 @@ export function loadConversation(
   return saved;
 }
 
-/** `images: false` leaves blob references in place of image data; saving such a chat keeps them. */
+/** Images come back as refs; `images: false` leaves the stored blob names. Saving either keeps them. */
 export function loadStoredConversation(
   repoRoot: string,
   historyId: string,

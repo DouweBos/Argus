@@ -83,7 +83,7 @@ final class ToolGroupsTests: XCTestCase {
 
   func testHoistsImageReadsOnlyWhenTheyShowOpen() {
     var image = message("2", tools: ["Read"])
-    image.toolCalls[0].resultBlocks = [.image(imageId: "img", mediaType: "image/png")]
+    image.toolCalls[0].resultBlocks = [.image(RemoteImageRef(imageId: "img", mediaType: "image/png"))]
     let run = [message("1", tools: ["Bash"]), image, message("3", tools: ["Bash"])]
 
     XCTAssertEqual(ToolGroups.group(run).map(\.id), ["group-1"])

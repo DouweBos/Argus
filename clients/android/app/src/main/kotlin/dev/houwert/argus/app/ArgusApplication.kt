@@ -43,6 +43,8 @@ class ArgusApplication : Application() {
       defaultDeviceName = deviceName(),
       accountAuth = clerk,
     )
+    // The system may clear it when space runs low; an image is fetched again when next shown.
+    app.host.chatImages.useDisk(java.io.File(cacheDir, "chat-images"))
     dev.houwert.argus.app.telemetry.AndroidTelemetry.start(this, app.preferences)
     dev.houwert.argus.ui.mermaid.MermaidRenderer.attach(this)
     dev.houwert.argus.ui.mermaid.MermaidRenderer.onRender = { failed ->

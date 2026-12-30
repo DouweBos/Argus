@@ -6,6 +6,7 @@ import {
   ChatExportFormat,
   ChatHistoryEntry,
   ChatHistorySearchResult,
+  ChatImageChunk,
   Checkpoint,
   ImageAttachment,
   LineAttribution,
@@ -206,6 +207,20 @@ export const AGENT_COMMANDS = {
     result: SavedConversation.nullable(),
   },
   delete_chat_history: { tier: "admin", params: HistoryRef, result: Void },
+  /**
+   * A stored chat image's bytes by sha256, from the blob store of the agent's
+   * project (`agentId`) or of `repoRoot`. Read in pieces past `CHAT_IMAGE_CHUNK`.
+   */
+  chat_image_get: {
+    tier: "monitor",
+    params: z.object({
+      agentId: z.string().optional(),
+      repoRoot: z.string().optional(),
+      sha256: z.string(),
+      offset: z.number().int().nonnegative().optional(),
+    }),
+    result: ChatImageChunk,
+  },
   /** A chat as a Markdown or JSON file: an open tab by `agentId`, or a saved one by `repoRoot` + `historyId`. */
   export_chat: {
     tier: "admin",

@@ -26,7 +26,7 @@ public struct ToolCallCard: View {
   }
 
   private var autoExpanded: Bool {
-    autoExpandImageReads && call.name == "Read" && !resultImageIds.isEmpty
+    autoExpandImageReads && call.name == "Read" && !resultImages.isEmpty
   }
 
   /// Kept in the list's store when it gives one: a recycled row has no state of its own.
@@ -300,9 +300,9 @@ public struct ToolCallCard: View {
   private static let resultPreviewChars = 500
 
   /// Every image in this result, so the viewer can page across them.
-  private var resultImageIds: [String] {
+  private var resultImages: [RemoteImageRef] {
     call.resultBlocks.compactMap { block in
-      if case .image(let imageId, _) = block { return imageId }
+      if case .image(let ref) = block { return ref }
       return nil
     }
   }
@@ -327,77 +327,9 @@ public struct ToolCallCard: View {
       switch block {
       case .text(let text):
         resultText(text)
-      case .image(let imageId, _):
-        TranscriptImage(
-          agentKey: agentKey, imageId: imageId, siblings: resultImageIds, maxHeight: 220)
+      case .image(let ref):
+        TranscriptImage(agentKey: agentKey, ref: ref, siblings: resultImages, maxHeight: 220)
       }
-    }
-  }
-}
-
-/// A transcript image, fetched lazily by id and cached in the store.
-///
-/// `siblings` is the set this image belongs to — the other attachments on the
-/// same message, or the other blocks in the same tool result — so opening one
-/// gives you a pager over all of them rather than a dead end.
-public struct TranscriptImage: View {
-  @Environment(\.theme) private var theme
-  @Environment(HostStore.self) private var host
-  @Environment(ImageViewerState.self) private var viewer
-
-  let agentKey: String
-  let imageId: String
-  var siblings: [String]?
-  var maxHeight: CGFloat = 220
-
-  private var group: [String] { siblings ?? [imageId] }
-
-  private var dataURI: String? { host.cachedImage(agentId: agentKey, imageId: imageId) }
-
-  public init(
-    agentKey: String,
-    imageId: String,
-    siblings: [String]? = nil,
-    maxHeight: CGFloat = 220
-  ) {
-    self.agentKey = agentKey
-    self.imageId = imageId
-    self.siblings = siblings
-    self.maxHeight = maxHeight
-  }
-
-  private static func aspect(_ image: PlatformImage) -> CGFloat {
-    image.size.height > 0 ? image.size.width / image.size.height : 1
-  }
-
-  public var body: some View {
-    Group {
-      if let image = dataURI.flatMap(PlatformImage.fromDataURI) {
-        // A button, not a tap gesture: reachable by keyboard and VoiceOver.
-        Button {
-          viewer.present(
-            agentKey: agentKey, imageIds: group,
-            at: group.firstIndex(of: imageId) ?? 0)
-        } label: {
-          // Capped in width too, so it measures as wide as it draws: a bare
-          // max height reports the full width offered with the image centred in it.
-          Image(platformImage: image)
-            .resizable()
-            .scaledToFit()
-            .frame(maxWidth: maxHeight * Self.aspect(image), maxHeight: maxHeight)
-            .clipShape(RoundedRectangle(cornerRadius: theme.radiusSmall))
-        }
-        .buttonStyle(.argusPlain)
-        .accessibilityLabel("Open image")
-      } else {
-        RoundedRectangle(cornerRadius: theme.radiusSmall)
-          .fill(theme.bgHover)
-          .frame(height: 80)
-          .overlay(ProgressView().controlSize(.small))
-      }
-    }
-    .task(id: imageId) {
-      await host.loadImage(agentId: agentKey, imageId: imageId)
     }
   }
 }

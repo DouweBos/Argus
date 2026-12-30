@@ -1,10 +1,24 @@
 import { useState, type MouseEvent } from "react";
 import { Dialog } from "../Dialog/Dialog";
 import { DialogBody } from "../Dialog/DialogBody";
+import {
+  ImagePlaceholder,
+  type ImageLoadStatus,
+} from "../ImagePlaceholder/ImagePlaceholder";
 import styles from "./ToolResultImage.module.css";
 
 export interface ToolResultImageProps {
-  src: string;
+  /** Absent while the image loads or after it failed. */
+  src?: string;
+  /** Default: `loaded` with a `src`, `loading` without. */
+  status?: ImageLoadStatus;
+  /** The image's own size, for the placeholder's frame. */
+  width?: number;
+  height?: number;
+  /** Shown with the failed state. */
+  onRetry?: () => void;
+  /** The placeholder scrolled into view: time to fetch. */
+  onVisible?: () => void;
   alt?: string;
   /** Fallback src if the primary fails to load (e.g. base64 behind a protocol). */
   fallbackSrc?: string;
@@ -18,12 +32,17 @@ export interface ToolResultImageProps {
 }
 
 /**
- * A tool-result image with click-to-zoom. `src` is resolved by the consumer
- * (desktop `argus-file://`, web `agents.image` data URL); the lightbox is the
+ * A tool-result image with click-to-zoom, or its placeholder while the
+ * consumer fetches it (loading, or failed with Retry). The lightbox is the
  * Peacock Dialog unless `onActivate` overrides it.
  */
 export function ToolResultImage({
   src,
+  status = src ? "loaded" : "loading",
+  width,
+  height,
+  onRetry,
+  onVisible,
   alt = "tool result",
   fallbackSrc,
   className,
@@ -31,6 +50,19 @@ export function ToolResultImage({
   onContextMenu,
 }: ToolResultImageProps) {
   const [zoomed, setZoomed] = useState(false);
+
+  if (status !== "loaded" || !src) {
+    return (
+      <ImagePlaceholder
+        className={`${styles.placeholder} ${className ?? ""}`}
+        height={height}
+        status={status === "failed" ? "failed" : "loading"}
+        width={width}
+        onRetry={onRetry}
+        onVisible={onVisible}
+      />
+    );
+  }
 
   const img = (
     <img

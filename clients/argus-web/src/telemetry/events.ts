@@ -9,7 +9,7 @@
  * `session_created`, `session_merged` and the rest when this client asks.
  */
 
-import type { ResultBucket } from "@argus/client-core";
+import type { ImageSizeBucket, ResultBucket } from "@argus/client-core";
 
 /** Which bundle is running: served by the computer, or the hosted app. */
 export type WebBuild = "hosted" | "network";
@@ -190,6 +190,12 @@ export interface EventMap {
     mark_count: number;
     drawn: boolean;
     redacted: boolean;
+  };
+  /** Only what the computer can't see: its own `not_found`/`bad_request` it counts itself. */
+  web_image_fetch_failed: {
+    reason: "connection" | "decode" | "timeout";
+    retry: boolean;
+    size_bucket: ImageSizeBucket;
   };
   web_mcp_servers_opened: undefined;
   web_proposal_handled: { action: ProposalAction };

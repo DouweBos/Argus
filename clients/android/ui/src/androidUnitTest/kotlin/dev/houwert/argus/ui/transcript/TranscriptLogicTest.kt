@@ -1,5 +1,6 @@
 package dev.houwert.argus.ui.transcript
 
+import dev.houwert.argus.core.images.ChatImage
 import dev.houwert.argus.core.transcript.FileLinks
 import dev.houwert.argus.core.transcript.WorkLog
 import dev.houwert.argus.kit.protocol.ProtocolJson
@@ -34,17 +35,17 @@ class BackgroundTaskTextTest {
 class ImageViewerTest {
   @Test
   fun parsesADataUrisBytesAndMediaType() {
-    val parsed = ImageViewerItem.parse("data:image/jpeg;base64,AQID")!!
-    assertArrayEquals(byteArrayOf(1, 2, 3), parsed.first)
-    assertEquals("image/jpeg", parsed.second)
-    assertNull(ImageViewerItem.parse("AQID"))
-    assertEquals("image/png", ImageViewerItem.parse(",AQID")?.second)
-    assertEquals("image/png", ImageViewerItem.parse("data:;base64,AQID")?.second)
+    val parsed = ChatImage.fromDataUri("data:image/jpeg;base64,AQID")!!
+    assertArrayEquals(byteArrayOf(1, 2, 3), parsed.bytes)
+    assertEquals("image/jpeg", parsed.mediaType)
+    assertNull(ChatImage.fromDataUri("AQID"))
+    assertEquals("image/png", ChatImage.fromDataUri(",AQID")?.mediaType)
+    assertEquals("image/png", ChatImage.fromDataUri("data:;base64,AQID")?.mediaType)
   }
 
   @Test
   fun namesTheFileAfterTheIdAndType() {
-    assertEquals("argus-a-b-c.jpg", ImageViewerItem("a:b/c", "data:image/jpeg;base64,AQID").fileName)
+    assertEquals("argus-a-b-c.jpg", ImageViewerItem("a:b/c", ChatImage(byteArrayOf(1, 2, 3), "image/jpeg")).fileName)
     assertEquals("argus-x.png", ImageViewerItem("x", null).fileName)
   }
 

@@ -12,6 +12,7 @@ import {
   messageSenderName,
   assistantChangeOf,
   settingsChangeLabel,
+  type ChatImageScope,
 } from "@argus/client-core";
 import {
   Button,
@@ -35,6 +36,7 @@ import {
 import type { RemoteMessage, RemoteToolCall } from "../../lib/protocol";
 import { parseSecretRequest } from "../../lib/secretRequest";
 import { useAgentsStore } from "../../stores/agents";
+import { useChatImages } from "../../stores/chatImages";
 import { usePromptsStore } from "../../stores/prompts";
 import { AssistantChange } from "../assistant/AssistantChange";
 import { Mermaid } from "../Mermaid";
@@ -47,7 +49,13 @@ import { isCallPending } from "./pendingCalls";
 import { MessageReferenceCards } from "./ReferenceCardsFor";
 import { scrollToMessage } from "./scrollToMessage";
 import { useUserTextRenderer } from "./teammateMentionText";
-import { type ImageBlock, mcpLabel, toToolCallData } from "./toolCallData";
+import { ChatImage } from "./ChatImage";
+import {
+  type ImageBlock,
+  blockImageRef,
+  mcpLabel,
+  toToolCallData,
+} from "./toolCallData";
 
 // Deny messages mirror the desktop's ToolCallCard so the agent gets the same
 // guidance whichever client answers.
@@ -178,7 +186,8 @@ export interface MessageEdit {
 interface TranscriptMessageProps {
   agentId: string;
   msg: RemoteMessage;
-  imageSrc: (imageId: string) => string | undefined;
+  /** Where this chat's images are fetched from: the live agent, or the saved chat. */
+  imageScope: ChatImageScope;
   /** Draw decisions waiting on the user; a saved chat has none. */
   live: boolean;
   menu?: MessageMenu;
@@ -194,7 +203,7 @@ interface TranscriptMessageProps {
 export const TranscriptMessage = memo(function TranscriptMessage({
   agentId,
   msg,
-  imageSrc,
+  imageScope,
   live,
   menu,
   edit,
@@ -212,6 +221,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
     null,
   );
   const renderUserText = useUserTextRenderer(msg.teammates);
+  const attachments = useChatImages(imageScope, msg.images ?? []);
   const blocks = displayBlocks(msg).map((t) => t.trim());
   // A message of tool calls alone has nothing of its own to act on.
   const options =
@@ -276,18 +286,18 @@ export const TranscriptMessage = memo(function TranscriptMessage({
     );
   }
 
-  const resolveImageSrc = (block: ImageBlock) =>
-    block.imageId ? imageSrc(block.imageId) : undefined;
-  const images: MessageImage[] = (msg.images ?? [])
-    .map((img, i): MessageImage | null => {
-      const src = imageSrc(img.image_id);
-      const alt = `Attachment ${i + 1}`;
+  const renderImage = (block: ImageBlock) => (
+    <ChatImage imageRef={blockImageRef(block)} scope={imageScope} />
+  );
+  const images = attachments.map(({ state, load, retry }, i): MessageImage => {
+    const alt = `Attachment ${i + 1}`;
+    if (state?.status !== "loaded") {
+      return { alt, status: state?.status ?? "loading", onRetry: retry, onVisible: load };
+    }
+    const src = state.url;
 
-      return src
-        ? { src, alt, onActivate: () => setViewing({ src, alt }) }
-        : null;
-    })
-    .filter((x): x is MessageImage => x != null);
+    return { src, alt, onActivate: () => setViewing({ src, alt }) };
+  });
 
   const toolCalls =
     msg.tool_calls.length > 0
@@ -309,7 +319,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
               <ToolCall
                 // The live prompt drives pending rendering: the snapshot's own flag can lag it.
                 toolCall={{ ...toToolCallData(tc), pendingPermission: isPending }}
-                resolveImageSrc={resolveImageSrc}
+                renderImage={renderImage}
                 renderMarkdown={renderMarkdown}
                 pendingForm={pendingForm}
                 permissionActions={permissionActions}

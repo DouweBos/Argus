@@ -108,8 +108,8 @@ public final class HostStore {
   /// Prompts this client just answered — clears the inline form instantly,
   /// before the round trip lands.
   public internal(set) var answered: Set<String> = []
-  /// Resolved image bytes keyed by `agentId:imageId`, as data URIs.
-  public internal(set) var imageCache: [String: String] = [:]
+  /// Transcript images, fetched as they come into view and kept by sha256.
+  @ObservationIgnored public let chatImages = ChatImageCache(disk: ChatImageDiskCache.appDefault())
   public internal(set) var capabilitiesByAgent: [String: RemoteAgentCapabilities] = [:]
   /// A start composer's slash commands and models, per session, before its agent exists.
   public internal(set) var startOptionsBySession: [String: RemoteAgentCapabilities] = [:]
@@ -253,6 +253,7 @@ public final class HostStore {
 
   public init(hooks: HostStoreHooks = HostStoreHooks()) {
     self.hooks = hooks
+    installChatImageFetcher()
   }
 
   // MARK: Lifecycle
@@ -352,7 +353,7 @@ public final class HostStore {
     gitStatusBySession = [:]
     prompts = [:]
     answered = []
-    imageCache = [:]
+    chatImages.reset()
     capabilitiesByAgent = [:]
     startOptionsBySession = [:]
     viewingSessionId = nil

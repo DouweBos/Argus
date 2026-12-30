@@ -30,14 +30,22 @@ renders, and into the transcript the gateway serves.
     changes after; a save rewrites only the open part and the manifest, and
     every file is renamed into place
   - `blobs/{sha256}.{ext}` — image data from messages, written once and shared;
-    the saved message keeps `blob` instead of `data`, and loading puts it back.
-    Deleting a chat removes the blobs no other chat uses
+    the saved message keeps `blob` (the file name) and `ref` instead of `data`.
+    Deleting a chat removes the blobs no other chat or live agent uses
 
   A chat saved as one `{id}.json` (before parts) is converted the first time
   it's loaded or saved, read in chunks so its size doesn't matter; the old file
   goes once the parts read back. `scripts/rebuild-chat.ts` rebuilds a chat from
   its Claude Code session log.
 
+- **Images**: messages hold images as `ref`s (`sha256`, `bytes`, `width`,
+  `height`), never base64, once stored: loading a chat gives refs, and
+  `configureLiveImages` has the live layer store inline images as they arrive
+  (`storeMessageImages`). `readChatImage(repoRoot, sha256, offset)` serves the
+  bytes in `CHAT_IMAGE_CHUNK` pieces, refusing anything but a 64-hex sha the
+  store holds; `resolveMessageImages` puts the bytes back for whatever needs
+  them inline (a JSON export, an older client). `toRemoteMessage(m, refs)`
+  adds the ref to `RemoteImageRef` for clients that declared `image_refs`.
 - **Types**: `AgentConversation`, `ConversationMessage`, `LlmStreamEvent`, …
 
 What feeds it stays with the embedder: Argus's agent service

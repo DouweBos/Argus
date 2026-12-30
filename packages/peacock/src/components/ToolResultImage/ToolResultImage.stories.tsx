@@ -18,3 +18,23 @@ const SAMPLE =
 export const Default: Story = {
   args: { src: SAMPLE, alt: "screenshot" },
 };
+
+/** Loaded: the image, opening the lightbox on click. */
+export const Loaded: Story = {
+  args: { src: SAMPLE, alt: "screenshot", width: 240, height: 140 },
+};
+
+/** Fetching: the frame at the image's size with a spinner. */
+export const Loading: Story = {
+  args: { status: "loading", width: 240, height: 140 },
+};
+
+/** Fetching an image whose size the computer didn't send. */
+export const LoadingUnsized: Story = {
+  args: { status: "loading" },
+};
+
+/** The fetch failed: same frame, a warning and Retry. */
+export const Failed: Story = {
+  args: { status: "failed", width: 1440, height: 900, onRetry: () => {} },
+};

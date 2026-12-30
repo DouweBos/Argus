@@ -5,7 +5,11 @@
  * ArgusCore's `SimpleTranscript` and :core's `SimpleTranscript.kt`, with the same tests.
  */
 
-import type { RemoteMessage, RemoteToolCall } from "@argus/remote-protocol";
+import type {
+  RemoteImageRef,
+  RemoteMessage,
+  RemoteToolCall,
+} from "@argus/remote-protocol";
 import { awaitsDecision, hasVisibleContent } from "./toolGroups";
 
 export type SimpleStep =
@@ -23,7 +27,7 @@ export type SimpleTranscriptItem =
       action: string;
     }
   /** The last image the agent looked at in the turn, usually its own screenshot of the result. */
-  | { kind: "image"; id: string; imageId: string }
+  | { kind: "image"; id: string; imageId: string; image: RemoteImageRef }
   /** A user message, or an agent's words with its tool calls stripped. */
   | { kind: "message"; id: string; message: RemoteMessage }
   /** The turn's work as one line: what it's doing now, or up to two phrases once done. */
@@ -139,13 +143,25 @@ export function simpleDecisionAction(call: RemoteToolCall): string {
   }
 }
 
-function lastImage(calls: RemoteToolCall[]): string | null {
-  let found: string | null = null;
+/** A tool result's image block as a plain ref, its `type` tag dropped. */
+export function imageRefOf(block: RemoteImageRef): RemoteImageRef {
+  return {
+    image_id: block.image_id,
+    media_type: block.media_type,
+    ...(block.sha256 ? { sha256: block.sha256 } : {}),
+    ...(block.bytes != null ? { bytes: block.bytes } : {}),
+    ...(block.width ? { width: block.width } : {}),
+    ...(block.height ? { height: block.height } : {}),
+  };
+}
+
+function lastImage(calls: RemoteToolCall[]): RemoteImageRef | null {
+  let found: RemoteImageRef | null = null;
   for (const call of calls) {
     if (call.name === "Read") {
       for (const block of call.result_blocks) {
         if (block.type === "image") {
-          found = block.image_id;
+          found = imageRefOf(block);
         }
       }
     }
@@ -218,7 +234,14 @@ function simpleTurn(
       ),
     ),
     ...(image
-      ? [{ kind: "image" as const, id: `image-${image}`, imageId: image }]
+      ? [
+          {
+            kind: "image" as const,
+            id: `image-${image.image_id}`,
+            imageId: image.image_id,
+            image,
+          },
+        ]
       : []),
     ...turn.slice(last + 1).flatMap(said),
   ];

@@ -7,6 +7,7 @@ import dev.houwert.argus.core.backend.HostEvent
 import dev.houwert.argus.core.backend.toStored
 import dev.houwert.argus.core.devices.DeviceInputQueue
 import dev.houwert.argus.core.devices.MediaRouter
+import dev.houwert.argus.core.images.ChatImageCache
 import dev.houwert.argus.core.offline.Outbox
 import dev.houwert.argus.core.offline.SavedAnswers
 import dev.houwert.argus.core.runnerupdates.loadRunnerUpdates
@@ -188,9 +189,8 @@ class HostStore(
   /** Prompts this client just answered: clears the inline form before the round trip lands. */
   internal val _answered = MutableStateFlow(emptySet<String>())
   val answered: StateFlow<Set<String>> = _answered.asStateFlow()
-  /** Resolved images by [imageKey], as data URIs. */
-  internal val _imageCache = MutableStateFlow(emptyMap<String, String>())
-  val imageCache: StateFlow<Map<String, String>> = _imageCache.asStateFlow()
+  /** Transcript images, fetched as they're shown; see [ChatImageCache]. */
+  val chatImages = ChatImageCache(scope, HostChatImageFetcher(this))
   internal val _capabilitiesByAgent = MutableStateFlow(emptyMap<String, RemoteAgentCapabilities>())
   val capabilitiesByAgent: StateFlow<Map<String, RemoteAgentCapabilities>> = _capabilitiesByAgent.asStateFlow()
   /** A start composer's slash commands and models, per session, before its agent exists. */
@@ -451,7 +451,7 @@ class HostStore(
     _mergedSessionIds.value = emptySet()
     _prompts.value = emptyMap()
     _answered.value = emptySet()
-    _imageCache.value = emptyMap()
+    chatImages.clear()
     _capabilitiesByAgent.value = emptyMap()
     _startOptionsBySession.value = emptyMap()
     _viewingSessionId.value = null
@@ -606,8 +606,6 @@ class HostStore(
   }
 
   fun promptKey(agentId: String, toolUseId: String) = "$agentId:$toolUseId"
-
-  fun imageKey(agentId: String, imageId: String) = "$agentId:$imageId"
 
   /** A burst of events becomes one refetch: the snapshot is the truth, the events only say it moved. */
   internal fun scheduleTranscriptRefresh(agentId: String) {

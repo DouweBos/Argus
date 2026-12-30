@@ -62,6 +62,9 @@ class DesktopModel(
 
   init {
     host.assistantClient = if (DesktopShell.os == DesktopShell.Os.Windows) AssistantClient.windows else AssistantClient.linux
+    // Beside the app's other caches; the folder is only touched once an image is fetched.
+    host.chatImages.useDisk(File(DesktopConfig.cacheDir(), "chat-images"))
+    host.chatImages.onFetchFailed = { DesktopTelemetry.capture(DesktopTelemetryEvent.ImageFetchFailed(it.reason.wire, it.retry, it.sizeBucket)) }
   }
   val slots = DesktopSlots.standard()
   val panels = PanelModel(app.preferences)

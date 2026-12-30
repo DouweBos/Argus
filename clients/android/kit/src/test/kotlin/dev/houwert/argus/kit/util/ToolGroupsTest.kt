@@ -98,7 +98,7 @@ class ToolGroupsTest {
     val image = message(
       "2",
       toolCalls = listOf(
-        toolCall("2-0", "Read", resultBlocks = listOf(RemoteToolResultBlock.Image(RemoteToolResultBlockImage("image", "img", "image/png")))),
+        toolCall("2-0", "Read", resultBlocks = listOf(RemoteToolResultBlock.Image(RemoteToolResultBlockImage(imageId = "img", mediaType = "image/png", type = "image")))),
       ),
     )
     val run = listOf(msg("1", tools = listOf("Bash")), image, msg("3", tools = listOf("Bash")))

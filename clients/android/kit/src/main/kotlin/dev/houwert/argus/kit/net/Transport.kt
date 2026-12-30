@@ -5,6 +5,7 @@ import dev.houwert.argus.kit.crypto.NoiseHandshakeConfig
 import dev.houwert.argus.kit.crypto.NoiseRole
 import dev.houwert.argus.kit.crypto.NoiseSession
 import dev.houwert.argus.kit.json.stringValue
+import dev.houwert.argus.kit.protocol.ClientFeatures
 import dev.houwert.argus.kit.protocol.EmptyParams
 import dev.houwert.argus.kit.protocol.EventEnvelope
 import dev.houwert.argus.kit.protocol.GatewayErrorPayload
@@ -67,7 +68,12 @@ sealed class TransportException(message: String) : Exception(message) {
  * All state lives on one serial dispatcher, the way the Swift version is an actor.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Transport(private val identity: DeviceIdentity, val url: String = identity.url) {
+class Transport(
+  private val identity: DeviceIdentity,
+  val url: String = identity.url,
+  /** Declared on every connection, before anything else is sent. */
+  private val features: List<String> = ClientFeatures.ALL,
+) {
   enum class State { Connecting, Handshaking, Offline, Ready }
 
   sealed interface Event {
@@ -182,6 +188,7 @@ class Transport(private val identity: DeviceIdentity, val url: String = identity
       try {
         hs.readMessage(bytes)
         session = hs.session()
+        declareFeatures()
         setState(State.Ready)
       } catch (e: Exception) {
         // Only the real desktop holds the pinned key: this is not it.
@@ -212,6 +219,11 @@ class Transport(private val identity: DeviceIdentity, val url: String = identity
         }
       }
     }
+  }
+
+  private fun declareFeatures() {
+    if (features.isEmpty()) return
+    emit(ClientFeatures.request(sendSeq++, features))
   }
 
   /** Seals in numbering order: the gateway drops a frame whose `seq` is behind, and Noise needs nonce order. */

@@ -526,29 +526,63 @@ public struct RemoteImageAttachment: Codable, Hashable, Sendable {
   }
 }
 
+/// A transcript image. `sha256` and the size come from hosts that store chat
+/// images by hash and only for clients that declared `image_refs`; the bytes
+/// are fetched on demand.
 public struct RemoteImageRef: Codable, Hashable, Sendable {
   public var imageId: String
   public var mediaType: String
+  public var sha256: String?
+  public var bytes: Int?
+  public var width: Int?
+  public var height: Int?
 
-  public init(imageId: String, mediaType: String) {
+  public init(
+    imageId: String, mediaType: String, sha256: String? = nil, bytes: Int? = nil,
+    width: Int? = nil, height: Int? = nil
+  ) {
     self.imageId = imageId
     self.mediaType = mediaType
+    self.sha256 = sha256
+    self.bytes = bytes
+    self.width = width
+    self.height = height
   }
 
   enum CodingKeys: String, CodingKey {
     case imageId = "image_id"
     case mediaType = "media_type"
+    case sha256, bytes, width, height
+  }
+
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    imageId = try c.decode(String.self, forKey: .imageId)
+    mediaType = try c.decode(String.self, forKey: .mediaType)
+    // Lenient: a malformed optional field costs the shortcut, not the transcript.
+    sha256 = try? c.decodeIfPresent(String.self, forKey: .sha256)
+    bytes = try? c.decodeIfPresent(Int.self, forKey: .bytes)
+    width = try? c.decodeIfPresent(Int.self, forKey: .width)
+    height = try? c.decodeIfPresent(Int.self, forKey: .height)
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(imageId, forKey: .imageId)
+    try c.encode(mediaType, forKey: .mediaType)
+    try c.encodeIfPresent(sha256, forKey: .sha256)
+    try c.encodeIfPresent(bytes, forKey: .bytes)
+    try c.encodeIfPresent(width, forKey: .width)
+    try c.encodeIfPresent(height, forKey: .height)
   }
 }
 
 public enum RemoteToolResultBlock: Codable, Hashable, Sendable {
   case text(String)
-  case image(imageId: String, mediaType: String)
+  case image(RemoteImageRef)
 
   enum CodingKeys: String, CodingKey {
     case type, text
-    case imageId = "image_id"
-    case mediaType = "media_type"
   }
 
   public init(from decoder: Decoder) throws {
@@ -557,9 +591,7 @@ public enum RemoteToolResultBlock: Codable, Hashable, Sendable {
     case "text":
       self = .text(try c.decode(String.self, forKey: .text))
     case "image":
-      self = .image(
-        imageId: try c.decode(String.self, forKey: .imageId),
-        mediaType: try c.decode(String.self, forKey: .mediaType))
+      self = .image(try RemoteImageRef(from: decoder))
     case let other:
       throw DecodingError.dataCorruptedError(
         forKey: .type, in: c, debugDescription: "unknown result block \(other)")
@@ -567,15 +599,15 @@ public enum RemoteToolResultBlock: Codable, Hashable, Sendable {
   }
 
   public func encode(to encoder: Encoder) throws {
-    var c = encoder.container(keyedBy: CodingKeys.self)
     switch self {
     case .text(let t):
+      var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode("text", forKey: .type)
       try c.encode(t, forKey: .text)
-    case .image(let id, let mt):
+    case .image(let ref):
+      var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode("image", forKey: .type)
-      try c.encode(id, forKey: .imageId)
-      try c.encode(mt, forKey: .mediaType)
+      try ref.encode(to: encoder)
     }
   }
 }
@@ -1105,6 +1137,11 @@ public struct RemoteTranscript: Codable, Sendable {
 public struct RemoteImageData: Codable, Sendable {
   public var data: String
   public var mediaType: String
+
+  public init(data: String, mediaType: String) {
+    self.data = data
+    self.mediaType = mediaType
+  }
 
   enum CodingKeys: String, CodingKey {
     case data

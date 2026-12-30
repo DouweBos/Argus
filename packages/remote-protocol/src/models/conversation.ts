@@ -1,14 +1,15 @@
 /**
- * An agent's conversation as the host folds it: the desktop-side shape, with
- * inline image bytes, that desktop viewers page through and patch with
- * deltas. Phones get the narrower `RemoteMessage` mirror instead.
+ * An agent's conversation as the host folds it: the desktop-side shape, its
+ * images as blob refs once stored, that desktop viewers page through and patch
+ * with deltas. Phones get the narrower `RemoteMessage` mirror instead.
  */
 
 import { z } from "zod";
 import {
   AgentCapabilities,
   AgentSlashCommand,
-  ImageAttachment,
+  ConversationImage,
+  ImageBlobRef,
 } from "./agents";
 import { ConversationQuote } from "./quote";
 import { ForkReplayOp } from "./sessions";
@@ -26,8 +27,10 @@ export type ConversationTokenUsage = z.infer<typeof ConversationTokenUsage>;
 export const ConversationToolResultBlock = z.union([
   z.object({
     source: z.object({
-      data: z.string(),
+      /** Absent once the image is in the blob store: `ref` names it. */
+      data: z.string().optional(),
       media_type: z.string(),
+      ref: ImageBlobRef.optional(),
       type: z.literal("base64"),
     }),
     type: z.literal("image"),
@@ -199,7 +202,7 @@ export const ConversationMessage = z.object({
   dutyRun: ConversationDutyRun.optional(),
   handoff: ConversationHandoff.optional(),
   id: z.string(),
-  images: z.array(ImageAttachment).optional(),
+  images: z.array(ConversationImage).optional(),
   note: ConversationNote.optional(),
   quote: ConversationQuote.optional(),
   role: z.enum(["assistant", "system", "user"]),

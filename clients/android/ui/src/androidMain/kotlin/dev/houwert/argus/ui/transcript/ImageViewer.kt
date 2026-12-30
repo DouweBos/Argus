@@ -24,8 +24,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +48,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import dev.houwert.argus.core.images.ChatImageState
 import dev.houwert.argus.core.stores.HostStore
-import dev.houwert.argus.core.stores.loadImage
 import dev.houwert.argus.ui.components.IconBtn
 import dev.houwert.argus.ui.icons.Icon
 import dev.houwert.argus.ui.theme.argusFont
@@ -100,7 +102,9 @@ actual fun ImageViewerOverlay(viewer: ImageViewerState, host: HostStore, onActio
       ) {
         val current = viewer.current
         if (current != null) {
-          val item = ImageViewerItem(current, host.imageCache.value[host.imageKey(viewer.agentKey, current)])
+          val ref = remember(viewer.agentKey, current) { host.chatImages.ref(viewer.agentKey, current) }
+          val state by remember(ref) { host.chatImages.state(viewer.agentKey, ref) }.collectAsState()
+          val item = ImageViewerItem(current, (state as? ChatImageState.Loaded)?.image ?: host.chatImages.cached(viewer.agentKey, ref))
           if (item.data != null) {
             IconBtn(Icon.download, "Save image", tint = Color.White) {
               scope.launch {
@@ -138,13 +142,13 @@ private fun ZoomablePage(
   onDismissProgress: (Float) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val uri by rememberCachedImage(host, agentKey, imageId)
-  val image = rememberDecoded(uri)
+  val ref = remember(agentKey, imageId) { host.chatImages.ref(agentKey, imageId) }
+  val shown = rememberShownImage(host.chatImages, agentKey, ref)
+  val image = shown.bitmap
   val scale = remember { Animatable(1f) }
   var offset by remember { mutableStateOf(Offset.Zero) }
   val drop = remember { Animatable(0f) }
   val scope = rememberCoroutineScope()
-  LaunchedEffect(agentKey, imageId) { host.loadImage(agentKey, imageId) }
   LaunchedEffect(isCurrent) {
     if (!isCurrent) {
       scale.snapTo(1f)
@@ -155,7 +159,11 @@ private fun ZoomablePage(
 
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     if (image == null) {
-      CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+      if (shown.state is ChatImageState.Failed) {
+        TextButton({ host.chatImages.retry(agentKey, ref) }) { Text("Couldn't load image. Retry", color = Color.White) }
+      } else {
+        CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+      }
       return@Box
     }
     Image(

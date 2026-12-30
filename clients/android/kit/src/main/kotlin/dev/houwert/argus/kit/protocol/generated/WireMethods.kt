@@ -247,6 +247,14 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AgentsChatImageParams(
+    @SerialName("agent_id") val agentId: String? = null,
+    @SerialName("repo_root") val repoRoot: String? = null,
+    @SerialName("sha256") val sha256: String,
+    @SerialName("offset") val offset: Long? = null,
+  )
+
+  @Serializable
   @JvmInline
   value class AgentsContinueOnRunnerParamsSource(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -4318,6 +4326,8 @@ object Methods {
   object AgentsAskSide : RemoteCommand<MethodsTypes.AgentsAskSideParams, MethodsTypes.AgentsAskSideResult>("agents.ask_side", "control", serializer(), serializer())
 
   object AgentsCapabilities : RemoteCommand<MethodsTypes.AgentsCapabilitiesParams, MethodsTypes.AgentsCapabilitiesResult>("agents.capabilities", "control", serializer(), serializer())
+
+  object AgentsChatImage : RemoteCommand<MethodsTypes.AgentsChatImageParams, ChatImageChunk>("agents.chat_image", "control", serializer(), serializer())
 
   object AgentsContinueOnRunner : RemoteCommand<MethodsTypes.AgentsContinueOnRunnerParams, MethodsTypes.AgentsContinueOnRunnerResult>("agents.continue_on_runner", "control", serializer(), serializer())
 

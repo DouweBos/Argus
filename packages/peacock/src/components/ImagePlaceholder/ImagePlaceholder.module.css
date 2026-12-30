@@ -1,0 +1,70 @@
+.frame {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  border-radius: var(--border-radius-sm);
+  border: 1px solid var(--glass-border);
+  background: var(--bg-hover);
+  overflow: hidden;
+  align-self: flex-start;
+}
+
+.unsized {
+  width: 160px;
+  height: 80px;
+}
+
+.compact {
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+}
+
+.failed {
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+/* An unsized failure grows to fit its line and button rather than clipping them. */
+.unsized.failed {
+  width: auto;
+  min-width: 160px;
+  height: auto;
+  min-height: 80px;
+}
+
+.message {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.warning {
+  color: var(--warning);
+  flex-shrink: 0;
+}
+
+.compactRetry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--warning);
+  cursor: pointer;
+}
+
+.compactRetry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}

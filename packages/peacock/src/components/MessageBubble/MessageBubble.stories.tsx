@@ -20,6 +20,26 @@ export const User: Story = {
   },
 };
 
+const THUMB =
+  "data:image/svg+xml;base64," +
+  btoa(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#0ea5e9"/></svg>',
+  );
+
+/** Attachments fetched on demand: loaded, loading and failed (its icon retries). */
+export const UserAttachmentStates: Story = {
+  args: {
+    role: "user",
+    timestamp: Date.parse("2026-07-12T10:00:00Z"),
+    textBlocks: ["Here are the screenshots"],
+    images: [
+      { src: THUMB, alt: "Attachment 1" },
+      { status: "loading", alt: "Attachment 2" },
+      { status: "failed", alt: "Attachment 3", onRetry: () => {} },
+    ],
+  },
+};
+
 /** A reply to an earlier message, its quote above the bubble. */
 export const UserReply: Story = {
   args: {

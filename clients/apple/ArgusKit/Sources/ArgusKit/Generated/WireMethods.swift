@@ -788,6 +788,35 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsChatImageParams: Codable, Sendable {
+      public var agentId: String?
+      public var repoRoot: String?
+      public var sha256: String
+      public var offset: Int?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case repoRoot = "repo_root"
+        case sha256 = "sha256"
+        case offset = "offset"
+      }
+
+      public init(agentId: String? = nil, repoRoot: String? = nil, sha256: String, offset: Int? = nil) {
+        self.agentId = agentId
+        self.repoRoot = repoRoot
+        self.sha256 = sha256
+        self.offset = offset
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(agentId, forKey: .agentId)
+        try c.encodeIfPresent(repoRoot, forKey: .repoRoot)
+        try c.encode(sha256, forKey: .sha256)
+        try c.encodeIfPresent(offset, forKey: .offset)
+      }
+    }
+
     public struct AgentsContinueOnRunnerParamsSource: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -13929,6 +13958,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsCapabilitiesParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsCapabilitiesResult
       public static let name = "agents.capabilities"
+    }
+
+    public enum AgentsChatImage: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsChatImageParams
+      public typealias Result = ArgusProtocol.ChatImageChunk
+      public static let name = "agents.chat_image"
     }
 
     public enum AgentsContinueOnRunner: RemoteCommand {

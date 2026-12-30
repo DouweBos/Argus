@@ -17,7 +17,9 @@ import type {
   ConversationWake,
   ConversationWakeReason,
   AgentSlashCommand as SlashCommand,
+  ConversationImage,
   ImageAttachment,
+  ImageBlobRef,
 } from "@argus/remote-protocol";
 
 export type {
@@ -31,7 +33,9 @@ export type {
   ConversationTeammateMention,
   ConversationWake,
   ConversationWakeReason,
+  ConversationImage,
   ImageAttachment,
+  ImageBlobRef,
   SlashCommand,
 };
 
@@ -202,7 +206,13 @@ export interface Task {
 
 export type ToolResultBlock =
   | {
-      source: { data: string; media_type: string; type: "base64" };
+      /** `data` while it arrives; `ref` once the host stored it. */
+      source: {
+        data?: string;
+        media_type: string;
+        ref?: ImageBlobRef;
+        type: "base64";
+      };
       type: "image";
     }
   | { text: string; type: "text" };
@@ -276,8 +286,8 @@ export interface ConversationMessage {
   /** Set on the divider a "Continue on…" leaves at the top of the new chat. */
   handoff?: ConversationHandoff;
   id: string;
-  /** Image attachments accompanying this message. */
-  images?: ImageAttachment[];
+  /** Image attachments accompanying this message: inline until stored, then refs. */
+  images?: ConversationImage[];
   /** A muted note (`role: "system"`), drawn like a divider rather than as a reply. */
   note?: ConversationNote;
   /** The earlier message this user message replies to. */

@@ -12,6 +12,7 @@ import {
   loadConversation,
   loadHistoryIndex,
 } from "./chatHistory";
+import { resolveMessageImages } from "./chatImages";
 import { snapshot } from "./conversation/folded";
 
 export interface ChatExportRef {
@@ -28,10 +29,21 @@ export function exportAgentChat(
   via: "ipc" | "remote",
 ): ChatExport {
   const live = ref.agentId ? snapshot(ref.agentId) : null;
-  const conversation = live ?? savedChat(ref);
-  if (!conversation) {
+  const found = live ?? savedChat(ref);
+  if (!found) {
     throw "Chat not found";
   }
+  // The JSON file keeps image data so it reads back in full; Markdown says [image].
+  const repoRoot = ref.repoRoot ?? repoRootOfAgent(ref.agentId);
+  const conversation =
+    format === "json" && repoRoot
+      ? {
+          ...found,
+          messages: found.messages.map((m) =>
+            resolveMessageImages(repoRoot, m),
+          ),
+        }
+      : found;
   const running =
     !!live && !!ref.agentId && !!liveConversation(ref.agentId)?.turnOpen;
   const result = exportChat(conversation, format, {

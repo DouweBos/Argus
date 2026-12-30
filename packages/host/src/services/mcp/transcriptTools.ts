@@ -3,6 +3,7 @@
  * subagents it ran, which otherwise never show up in it.
  */
 
+import { describeImages } from "@argus/conversation/chatBlobs";
 import { readConversation } from "@argus/conversation/live";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -198,7 +199,8 @@ export function registerTranscriptTools(server: McpServer): void {
         start_index: start,
         end_index: end,
         returned_messages: end - start,
-        messages: messages.slice(start, end),
+        // Images as "image" plus their sha256, never base64.
+        messages: messages.slice(start, end).map(describeImages),
         subagents,
       });
     },

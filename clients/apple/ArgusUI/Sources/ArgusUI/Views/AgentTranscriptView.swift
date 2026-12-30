@@ -246,8 +246,8 @@ public struct AgentTranscriptView: View {
         }
       case .steps(_, let working, let labels):
         TranscriptStepsRow(working: working, labels: labels)
-      case .image(_, let imageId):
-        TranscriptImage(agentKey: agentKey, imageId: imageId, maxHeight: 280)
+      case .image(_, let ref):
+        TranscriptImage(agentKey: agentKey, ref: ref, maxHeight: 280)
       case .decision(_, _, let call, let action):
         SimpleDecisionCard(agentKey: agentKey, call: call, action: action)
       }

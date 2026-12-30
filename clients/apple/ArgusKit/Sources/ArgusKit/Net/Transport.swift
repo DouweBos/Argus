@@ -206,6 +206,7 @@ public actor Transport {
       do {
         _ = try hs.readMessage(bytes)
         session = try hs.session()
+        declareFeatures()
         setState(.ready)
       } catch {
         // Only the real desktop holds the pinned key, so a failure here means
@@ -245,6 +246,13 @@ public actor Transport {
     case .unknown:
       break
     }
+  }
+
+  /// Sent ahead of anything the new owner asks, so transcripts come in the shape this client reads.
+  private func declareFeatures() {
+    guard let data = ClientFeatures.request(seq: sendSeq) else { return }
+    sendSeq += 1
+    emit(data)
   }
 
   /// Seals now, in numbering order, and queues the frame for the writer.

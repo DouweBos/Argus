@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.images.ChatImageRef
 import dev.houwert.argus.core.routing.EntityLink
 import dev.houwert.argus.core.routing.EntityReference
 import dev.houwert.argus.core.stores.HostStore
@@ -145,9 +146,9 @@ private fun MessageColumn(
     // Attachments sit beside the bubble, not inside it, so they read as sent with it.
     val refs = message.images.orEmpty()
     if (refs.isNotEmpty()) {
-      val ids = refs.map { it.imageId }
+      val images = remember(refs) { refs.map(ChatImageRef::of) }
       Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (ref in refs.take(3)) TranscriptImage(ref.imageId, siblings = ids, maxHeight = 140.dp)
+        for (image in images.take(3)) TranscriptImage(image, siblings = images, maxHeight = 140.dp)
       }
       if (refs.size > 3) Text("+${refs.size - 3} more", color = theme.textSecondary, style = argusFont(12))
     }

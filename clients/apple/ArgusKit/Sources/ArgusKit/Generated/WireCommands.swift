@@ -1575,6 +1575,35 @@ extension ArgusProtocol {
       }
     }
 
+    public struct ChatImageGetParams: Codable, Sendable {
+      public var agentId: String?
+      public var repoRoot: String?
+      public var sha256: String
+      public var offset: Int?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case repoRoot = "repoRoot"
+        case sha256 = "sha256"
+        case offset = "offset"
+      }
+
+      public init(agentId: String? = nil, repoRoot: String? = nil, sha256: String, offset: Int? = nil) {
+        self.agentId = agentId
+        self.repoRoot = repoRoot
+        self.sha256 = sha256
+        self.offset = offset
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(agentId, forKey: .agentId)
+        try c.encodeIfPresent(repoRoot, forKey: .repoRoot)
+        try c.encode(sha256, forKey: .sha256)
+        try c.encodeIfPresent(offset, forKey: .offset)
+      }
+    }
+
     public struct CheckEasAccountParams: Codable, Sendable {
       public var hostId: String?
       public var token: String?
@@ -13414,6 +13443,13 @@ extension ArgusProtocol {
       public typealias Result = IgnoredResult
       public static let name = "browser_wheel_event"
       public static let tier = "admin"
+    }
+
+    public enum ChatImageGet: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.ChatImageGetParams
+      public typealias Result = ArgusProtocol.ChatImageChunk
+      public static let name = "chat_image_get"
+      public static let tier = "monitor"
     }
 
     public enum CheckAndroidTools: RemoteCommand {

@@ -85,7 +85,7 @@ class LocalTransportTest {
   private val dir = Files.createTempDirectory("lt")
   private val path = dir.resolve("h.sock").toString()
   private val server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).apply { bind(UnixDomainSocketAddress.of(path)) }
-  private val transport = LocalTransport(path)
+  private val transport = LocalTransport(path, features = emptyList())
 
   @AfterTest fun tearDown() {
     transport.close()
@@ -186,5 +186,39 @@ class LocalTransportTest {
       assertEquals("bad_request", e.payload.code)
     }
     host.join()
+  }
+  @Test fun declaresItsFeaturesBeforeAnyRequest() = runBlocking {
+    val declaring = LocalTransport(path)
+    val seen = mutableListOf<JsonObject>()
+    val host = thread {
+      server.accept().use { conn ->
+        val reader = LocalFrameReader()
+        val buffer = ByteBuffer.allocate(4096)
+        while (seen.size < 2) {
+          buffer.clear()
+          if (conn.read(buffer) < 0) break
+          buffer.flip()
+          for (frame in reader.feed(ByteArray(buffer.remaining()).also { buffer.get(it) })) {
+            seen += ProtocolJson.json.parseToJsonElement(frame.copyOfRange(1, frame.size).decodeToString()).jsonObject
+          }
+        }
+        conn.send(LocalTransport.TAG_JSON, """{"type":"res","seq":0,"id":"${seen[0]["id"]!!.jsonPrimitive.content}","ok":{}}""".encodeToByteArray())
+        conn.send(LocalTransport.TAG_JSON, """{"type":"res","seq":1,"id":"${seen[1]["id"]!!.jsonPrimitive.content}","ok":"hi"}""".encodeToByteArray())
+        Thread.sleep(200)
+      }
+    }
+    try {
+      withTimeout(10.seconds) {
+        declaring.start()
+        declaring.state.first { it == Transport.State.Ready }
+        assertEquals("hi", declaring.request("echo", JsonObject(emptyMap()), String.serializer()))
+      }
+      host.join()
+      assertEquals("connection.features", seen[0]["method"]!!.jsonPrimitive.content)
+      assertEquals("[\"image_refs\"]", seen[0]["params"]!!.jsonObject["features"].toString())
+      assertEquals("echo", seen[1]["method"]!!.jsonPrimitive.content)
+    } finally {
+      declaring.close()
+    }
   }
 }

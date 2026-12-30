@@ -188,8 +188,7 @@ struct TranscriptMessageRow: View, Equatable {
     if let refs = message.images, !refs.isEmpty {
       HStack(alignment: .top, spacing: 6) {
         ForEach(refs, id: \.imageId) { ref in
-          TranscriptImage(
-            agentKey: agentKey, imageId: ref.imageId, siblings: refs.map(\.imageId), maxHeight: 160)
+          TranscriptImage(agentKey: agentKey, ref: ref, siblings: refs, maxHeight: 160)
         }
       }
     }

@@ -5,13 +5,14 @@
  * duplicate and refetch only when it must.
  */
 
-import type { AgentConversation } from "./types";
+import type { AgentConversation, ConversationMessage } from "./types";
 import { emitHostEvent } from "@argus/host-kit";
 import type {
   AgentConversationMeta,
   AgentTranscriptDelta,
   AgentTranscriptPage,
 } from "@argus/remote-protocol";
+import { imageShas, setBlobKeeper } from "./chatBlobs";
 import { conversationMeta, diffMessages, diffMeta } from "./delta";
 
 /** Long enough to fold a burst of events into one delta, short enough to read as live. */
@@ -31,6 +32,59 @@ interface Live {
 const live = new Map<string, Live>();
 /** Conversations waiting for an agent that is still starting: a resume's. */
 const staged = new Map<string, AgentConversation>();
+
+type ImageStore = (
+  agentId: string,
+  message: ConversationMessage,
+) => ConversationMessage;
+
+let storeImages: ImageStore | null = null;
+/** Messages whose images are already refs, so each is walked once. */
+let stored = new WeakSet<object>();
+
+/**
+ * Where inline images go as they arrive: the embedder writes them to a blob
+ * store and hands back the message with refs, so the host never holds a chat's
+ * screenshots as strings.
+ */
+export function configureLiveImages(store: ImageStore | null): void {
+  storeImages = store;
+  stored = new WeakSet();
+  setBlobKeeper(store ? liveImageShas : null);
+}
+
+function liveImageShas(): Set<string> {
+  const shas = new Set<string>();
+  for (const entry of live.values()) {
+    for (const m of entry.conversation.messages) {
+      imageShas(m, shas);
+    }
+  }
+
+  return shas;
+}
+
+function withStoredImages(
+  agentId: string,
+  conversation: AgentConversation,
+): AgentConversation {
+  if (!storeImages) {
+    return conversation;
+  }
+  let changed = false;
+  const messages = conversation.messages.map((m) => {
+    if (stored.has(m)) {
+      return m;
+    }
+    const out = storeImages!(agentId, m);
+    stored.add(out);
+    changed ||= out !== m;
+
+    return out;
+  });
+
+  return changed ? { ...conversation, messages } : conversation;
+}
 
 /** What an agent about to start begins with, taken when the host starts folding it. */
 export function stageConversation(
@@ -56,6 +110,7 @@ export function seedLive(
 ): void {
   const existing = live.get(agentId);
   clearTimeout(existing?.emitTimer);
+  conversation = withStoredImages(agentId, conversation);
   const entry: Live = {
     conversation,
     emitted: conversation,
@@ -99,7 +154,7 @@ export function setLive(
   if (!entry || entry.conversation === conversation) {
     return;
   }
-  entry.conversation = conversation;
+  entry.conversation = withStoredImages(agentId, conversation);
   if (!entry.emitTimer) {
     entry.emitTimer = setTimeout(() => {
       entry.emitTimer = undefined;

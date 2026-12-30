@@ -499,6 +499,14 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class ChatImageGetParams(
+    @SerialName("agentId") val agentId: String? = null,
+    @SerialName("repoRoot") val repoRoot: String? = null,
+    @SerialName("sha256") val sha256: String,
+    @SerialName("offset") val offset: Long? = null,
+  )
+
+  @Serializable
   data class CheckEasAccountParams(
     @SerialName("hostId") val hostId: String? = null,
     @SerialName("token") val token: String? = null,
@@ -3999,6 +4007,8 @@ object Commands {
   object BrowserViewReload : RemoteCommand<CommandsTypes.BrowserViewReloadParams, IgnoredResult>("browser_view_reload", "admin", serializer(), serializer())
 
   object BrowserWheelEvent : RemoteCommand<CommandsTypes.BrowserWheelEventParams, IgnoredResult>("browser_wheel_event", "admin", serializer(), serializer())
+
+  object ChatImageGet : RemoteCommand<CommandsTypes.ChatImageGetParams, ChatImageChunk>("chat_image_get", "monitor", serializer(), serializer())
 
   object CheckAndroidTools : RemoteCommand<EmptyParams, IgnoredResult>("check_android_tools", "admin", serializer(), serializer())
 

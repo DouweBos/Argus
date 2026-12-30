@@ -99,6 +99,8 @@ extension MacTelemetryEvent {
     case .diffScoped(let scope): self = .diffScoped(scope: scope)
     case .timelineOpened(let turns): self = .timelineOpened(turns: turns)
     case .reviewGuideUsed(let action, let stops): self = .reviewGuideUsed(action: action, stops: stops)
+    case .imageFetchFailed(let reason, let retry, let sizeBucket):
+      self = .imageFetchFailed(reason: reason, retry: retry, sizeBucket: sizeBucket)
     default: return nil
     }
   }

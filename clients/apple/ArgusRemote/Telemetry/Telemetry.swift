@@ -296,6 +296,8 @@ extension TelemetryEvent {
       self = .reviewGuideUsed(action: action, stops: stops)
     case .offlineReply(let action):
       self = .offlineReply(action: action)
+    case .imageFetchFailed(let reason, let retry, let sizeBucket):
+      self = .imageFetchFailed(reason: reason, retry: retry, sizeBucket: sizeBucket)
     }
   }
 }

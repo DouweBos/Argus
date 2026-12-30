@@ -31,3 +31,7 @@
   margin: 0 auto;
   object-fit: contain;
 }
+
+.placeholder {
+  margin-top: 4px;
+}

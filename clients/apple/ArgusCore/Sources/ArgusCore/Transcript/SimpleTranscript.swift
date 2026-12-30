@@ -18,7 +18,7 @@ public enum SimpleTranscript {
     /// The turn's work as one line: what it's doing now, or up to two phrases once done.
     case steps(id: String, working: Bool, labels: [String])
     /// The last image the agent looked at in the turn, usually its own screenshot of the result.
-    case image(id: String, imageId: String)
+    case image(id: String, ref: RemoteImageRef)
     /// A call waiting on the user; `action` says what it would do, in plain words.
     case decision(id: String, message: RemoteMessage, call: RemoteToolCall, action: String)
 
@@ -121,11 +121,11 @@ public enum SimpleTranscript {
     }
   }
 
-  private static func lastImage(_ calls: [RemoteToolCall]) -> String? {
-    var found: String?
+  private static func lastImage(_ calls: [RemoteToolCall]) -> RemoteImageRef? {
+    var found: RemoteImageRef?
     for call in calls where call.name == "Read" {
       for block in call.resultBlocks {
-        if case .image(let imageId, _) = block { found = imageId }
+        if case .image(let ref) = block { found = ref }
       }
     }
     return found
@@ -177,7 +177,7 @@ public enum SimpleTranscript {
         items.append(.decision(id: "decision-\(call.id)", message: message, call: call, action: decisionAction(call)))
       }
     }
-    if let image = lastImage(calls) { items.append(.image(id: "image-\(image)", imageId: image)) }
+    if let image = lastImage(calls) { items.append(.image(id: "image-\(image.imageId)", ref: image)) }
     return items + turn[(last + 1)...].flatMap(said)
   }
 

@@ -118,6 +118,19 @@
             .frame(maxHeight: 520)
             .frame(maxHeight: .infinity, alignment: .top)
         },
+        // Images before their bytes arrive, at their own aspect ratio; the last doesn't say its size.
+        GalleryStory(
+          "transcript/image-loading", size: CGSize(width: 640, height: 600),
+          setup: { stage in GalleryFixtures.seedChatImages(stage.host, .loading) }
+        ) {
+          ChatImagesSample().environment(viewer)
+        },
+        GalleryStory(
+          "transcript/image-failed", size: CGSize(width: 640, height: 600),
+          setup: { stage in GalleryFixtures.seedChatImages(stage.host, .failed) }
+        ) {
+          ChatImagesSample().environment(viewer)
+        },
         GalleryStory("transcript/image-viewer-file", size: CGSize(width: 960, height: 700)) {
           ImageViewerPanel()
             .environment(fileViewer)
@@ -196,6 +209,25 @@
       ("streaming", .streaming), ("thinking", .thinking), ("replied", .replied),
     ]
   }
+
+  /// A message's attachments and a screenshot the agent read, opened.
+  private struct ChatImagesSample: View {
+    var body: some View {
+      VStack(alignment: .leading, spacing: 16) {
+        TranscriptMessageView(agentKey: GalleryFixtures.transcriptAgent, message: GalleryFixtures.chatImageMessage)
+        ToolCallCard(agentKey: GalleryFixtures.transcriptAgent, call: GalleryFixtures.chatImageReadCall, depth: 0)
+          .environment(\.toolCardExpansion, openedReadCard)
+      }
+      .padding(16)
+      .frame(maxHeight: .infinity, alignment: .top)
+    }
+  }
+
+  @MainActor private let openedReadCard: ToolCardExpansion = {
+    let expansion = ToolCardExpansion()
+    expansion.expanded[GalleryFixtures.chatImageReadCall.id] = true
+    return expansion
+  }()
 
   /// The hand-off card's story shows it opened.
   @MainActor private let openedAskCard: ToolCardExpansion = {

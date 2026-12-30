@@ -1,5 +1,6 @@
 import type { ToolResultBlockData } from "./helpers";
 import type { Meta, StoryObj } from "@storybook/react";
+import { ToolResultImage } from "../ToolResultImage/ToolResultImage";
 import { ToolCall } from "./ToolCall";
 
 const meta: Meta<typeof ToolCall> = {
@@ -57,6 +58,50 @@ export const ReadImage: Story = {
       input: { file_path: "/shot.png" },
       result: [{ type: "text", text: "Read image" }, IMAGE],
     },
+  },
+};
+
+/** A screenshot fetched on demand: its frame while it loads, via `renderImage`. */
+export const ReadImageLoading: Story = {
+  args: {
+    toolCall: {
+      id: "3l",
+      name: "Read",
+      input: { file_path: "/shot.png" },
+      result: [
+        { type: "text", text: "Read image" },
+        { type: "image", mediaType: "image/png", width: 1440, height: 900 },
+      ],
+    },
+    renderImage: (block) => (
+      <ToolResultImage
+        height={block.height}
+        status="loading"
+        width={block.width}
+      />
+    ),
+  },
+};
+
+export const ReadImageFailed: Story = {
+  args: {
+    toolCall: {
+      id: "3f",
+      name: "Read",
+      input: { file_path: "/shot.png" },
+      result: [
+        { type: "text", text: "Read image" },
+        { type: "image", mediaType: "image/png", width: 1440, height: 900 },
+      ],
+    },
+    renderImage: (block) => (
+      <ToolResultImage
+        height={block.height}
+        status="failed"
+        width={block.width}
+        onRetry={() => {}}
+      />
+    ),
   },
 };
 

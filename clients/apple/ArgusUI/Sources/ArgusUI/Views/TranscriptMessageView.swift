@@ -168,9 +168,7 @@ public struct TranscriptMessageView: View {
     if let refs = message.images, !refs.isEmpty {
       HStack(alignment: .top, spacing: 6) {
         ForEach(refs.prefix(3), id: \.imageId) { ref in
-          TranscriptImage(
-            agentKey: agentKey, imageId: ref.imageId,
-            siblings: refs.map(\.imageId), maxHeight: 140)
+          TranscriptImage(agentKey: agentKey, ref: ref, siblings: refs, maxHeight: 140)
         }
       }
       if refs.count > 3 {

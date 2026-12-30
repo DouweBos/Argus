@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { resolveImages } from "./chatBlobs";
 import {
   configureChatHistory,
   deleteHistoryEntry,
@@ -28,6 +29,11 @@ describe("chat history storage", () => {
   afterEach(() => {
     fs.rmSync(dir, { force: true, recursive: true });
   });
+
+  /** Loaded messages carry refs; with their bytes back they match what was saved. */
+  function inline(messages: unknown[] | undefined): unknown[] | undefined {
+    return messages?.map((m) => resolveImages(dir, m));
+  }
 
   function msg(
     i: number,
@@ -199,7 +205,7 @@ describe("chat history storage", () => {
   });
 
   describe("image blobs", () => {
-    it("stores images once, outside the parts, and puts them back on load", () => {
+    it("stores images once, outside the parts, and loads them as refs", () => {
       const shot = png("shot");
       const attached = png("attached");
       const messages = [
@@ -230,7 +236,14 @@ describe("chat history storage", () => {
       );
       expect(part).not.toContain(shot);
       expect(part).not.toContain(attached);
-      expect(loadConversation(repo, "c1")?.messages).toEqual(messages);
+      const loaded = (loadConversation(repo, "c1")?.messages ??
+        []) as ConversationMessage[];
+      expect(JSON.stringify(loaded)).not.toContain(shot);
+      expect(loaded[0]?.images?.[0]?.ref).toMatchObject({
+        sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+        bytes: Buffer.from(attached, "base64").length,
+      });
+      expect(inline(loaded)).toEqual(messages);
     });
 
     it("keeps a blob another chat uses, and removes it with the last one", () => {
@@ -256,8 +269,10 @@ describe("chat history storage", () => {
       deleteHistoryEntry(repo, "c2");
       expect(fs.readdirSync(path.join(dir, "blobs"))).toHaveLength(1);
       expect(fs.existsSync(path.join(dir, "c2"))).toBe(false);
-      const back = messagesOf("c1")[1]?.toolCalls[0];
-      expect(back?.result).toEqual(screenshotCall("t", shot).result);
+      const back = inline(messagesOf("c1"))?.[1] as ConversationMessage;
+      expect(back.toolCalls[0]?.result).toEqual(
+        screenshotCall("t", shot).result,
+      );
 
       deleteHistoryEntry(repo, "c1");
       expect(fs.readdirSync(path.join(dir, "blobs"))).toHaveLength(0);
@@ -309,7 +324,7 @@ describe("chat history storage", () => {
       writeLegacy(chat(messages, { agentdOffset: 42 }));
 
       const loaded = loadStoredConversation(repo, "c1");
-      expect(loaded?.messages).toEqual(messages);
+      expect(inline(loaded?.messages)).toEqual(messages);
       expect(loaded?.agentdOffset).toBe(42);
       expect(fs.existsSync(path.join(dir, "c1.json"))).toBe(false);
       expect(readManifest(path.join(dir, "c1"))?.parts).toHaveLength(2);
@@ -374,7 +389,9 @@ describe("chat history storage", () => {
       saveConversation(repo, chat(messages));
       const loaded = loadConversation(repo, "c1");
       expect(loaded?.messages).toHaveLength(MESSAGES);
-      expect(loaded?.messages[599]).toEqual(messages[599]);
+      expect(inline([loaded?.messages[599]])?.[0]).toEqual(messages[599]);
+      // Refs instead of bytes: the whole chat is one small string again.
+      expect(JSON.stringify(loaded).length).toBeLessThan(2 * 1024 * 1024);
     });
 
     it("converts from one old file", { timeout: 300_000 }, () => {
@@ -387,7 +404,7 @@ describe("chat history storage", () => {
       const loaded = loadStoredConversation(repo, "c1");
       expect(loaded?.messages).toHaveLength(MESSAGES);
       expect(loaded?.agentdOffset).toBe(9);
-      expect(loaded?.messages[123]).toEqual(messages[123]);
+      expect(inline([loaded?.messages[123]])?.[0]).toEqual(messages[123]);
       expect(fs.existsSync(path.join(dir, "c1.json"))).toBe(false);
     });
   });

@@ -368,6 +368,23 @@ public struct GatewayErrorPayload: Codable, Sendable, Error {
   public var isNotFound: Bool { code == "not_found" }
 }
 
+/// What this client understands beyond the original wire shapes, declared with
+/// `connection.features` first thing on every connection (older hosts reject it, harmlessly).
+public enum ClientFeatures {
+  public static let method = "connection.features"
+  /// Transcript images carry `sha256` and are fetched through `agents.chat_image`.
+  public static let imageRefs = "image_refs"
+  public static let all = [imageRefs]
+
+  struct Params: Encodable { let features: [String] }
+
+  /// The declaration as a request frame; its answer is never awaited.
+  static func request(seq: Int) -> Data? {
+    try? ProtocolCodec.encoder.encode(
+      RequestEnvelope(seq: seq, id: "features\(seq)", method: method, params: Params(features: all)))
+  }
+}
+
 public struct RequestEnvelope<Params: Encodable>: Encodable {
   public var type = "req"
   public var seq: Int

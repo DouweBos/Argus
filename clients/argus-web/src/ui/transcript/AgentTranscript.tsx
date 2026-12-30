@@ -29,9 +29,8 @@ import {
 import type { RemoteMessage } from "../../lib/protocol";
 import { useAgentsStore } from "../../stores/agents";
 import { useConnectionStore } from "../../stores/connection";
-import { imageKey, useTranscriptsStore } from "../../stores/transcripts";
+import { useTranscriptsStore } from "../../stores/transcripts";
 import { WorkingIndicator } from "../WorkingIndicator";
-import { collectImageIds } from "./toolCallData";
 import { DraftReply } from "./DraftReply";
 import { interleaveByTime } from "./interleave";
 import { LimitHandoff } from "./LimitHandoff";
@@ -114,9 +113,7 @@ export function AgentTranscript({
   const optimistic = useTranscriptsStore((s) => s.optimisticByAgent[agentId]);
   const tasks = useTranscriptsStore((s) => s.tasksByAgent[agentId]);
   const todos = useTranscriptsStore((s) => s.todosByAgent[agentId]);
-  const imageCache = useTranscriptsStore((s) => s.imageCache);
   const loadOlderMessages = useTranscriptsStore((s) => s.loadOlderMessages);
-  const loadImage = useTranscriptsStore((s) => s.loadImage);
   const olderUnloaded = useTranscriptsStore((s) => s.prevBeforeByAgent[agentId] != null);
   const queued = useAgentsStore((s) => s.queuedByAgent[agentId]);
   const status = useAgentsStore((s) => s.statusByAgent[agentId]);
@@ -167,20 +164,7 @@ export function AgentTranscript({
     loadOlder: () => loadOlderMessages(agentId),
   });
 
-  const imageIds = useMemo(
-    () => (messages ? collectImageIds(messages) : []),
-    [messages],
-  );
-  useEffect(() => {
-    for (const id of imageIds) {
-      loadImage(agentId, id).catch(() => {});
-    }
-  }, [agentId, imageIds, loadImage]);
-
-  const imageSrc = useCallback(
-    (imageId: string) => imageCache[imageKey(agentId, imageId)],
-    [agentId, imageCache],
-  );
+  const imageScope = useMemo(() => ({ agentId }), [agentId]);
   const renderMessage = (msg: RemoteMessage, mark?: TimelineMark) =>
     interleave && extraIds.has(msg.id) ? (
       interleave.render(msg)
@@ -190,7 +174,7 @@ export function AgentTranscript({
       agentName={sender}
       edit={editFor(msg)}
       header={mark?.header}
-      imageSrc={imageSrc}
+      imageScope={imageScope}
       live
       namesSenders={namesSenders}
       menu={menu}
@@ -239,7 +223,6 @@ export function AgentTranscript({
         <SimpleTranscriptRows
           agentId={agentId}
           agentRunning={status?.status === "running"}
-          imageSrc={imageSrc}
           messages={messages}
           renderMessage={renderMessage}
           timelineItem={timelineItem}
@@ -253,7 +236,7 @@ export function AgentTranscript({
           timelineItem={timelineItem}
         />
       )}
-      <SubagentPrompts agentId={agentId} imageSrc={imageSrc} messages={messages} />
+      <SubagentPrompts agentId={agentId} messages={messages} />
       <DraftReply
         agentId={agentId}
         agentName={sender}

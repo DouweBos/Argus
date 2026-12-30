@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   externalizeImages,
-  restoreImages,
+  refImages,
   sweepBlobs,
   BLOBS_DIR,
 } from "./chatBlobs";
@@ -299,7 +299,7 @@ export function writeChat(
   return manifest;
 }
 
-/** The chat's messages, images put back unless `images` is false. Null when missing or damaged. */
+/** The chat's messages, images as refs unless `images` is false (blob names as stored). Null when missing or damaged. */
 export function readChat(
   historyDir: string,
   id: string,
@@ -316,9 +316,7 @@ export function readChat(
       for (const line of readLines(path.join(dir, part.file))) {
         const message: unknown = JSON.parse(line);
         messages.push(
-          options.images === false
-            ? message
-            : restoreImages(historyDir, message),
+          options.images === false ? message : refImages(historyDir, message),
         );
       }
     }

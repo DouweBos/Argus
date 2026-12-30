@@ -1,12 +1,18 @@
 import type { ComponentType, MouseEvent, ReactNode, Ref } from "react";
 import { Avatar } from "../Avatar/Avatar";
 import { HoverActionBar } from "../HoverActionBar/HoverActionBar";
+import { ImagePlaceholder } from "../ImagePlaceholder/ImagePlaceholder";
 import { Markdown } from "../Markdown/Markdown";
 import { MessageTime } from "../MessageTime/MessageTime";
 import styles from "./MessageBubble.module.css";
 
 export interface MessageImage {
-  src: string;
+  /** Absent while it loads or after it failed: the thumbnail's placeholder shows. */
+  src?: string;
+  status?: "failed" | "loaded" | "loading";
+  onRetry?: () => void;
+  /** The placeholder scrolled into view: time to fetch. */
+  onVisible?: () => void;
   alt: string;
   onActivate?: () => void;
   onContextMenu?: (e: MouseEvent<HTMLButtonElement>) => void;
@@ -93,18 +99,29 @@ function Attachments({
 }) {
   return (
     <div className={wrapClass}>
-      {images.map((img, i) => (
-        <button
-          key={i}
-          className={buttonClass}
-          title={img.alt}
-          type="button"
-          onClick={img.onActivate}
-          onContextMenu={img.onContextMenu}
-        >
-          <img alt={img.alt} className={imgClass} src={img.src} />
-        </button>
-      ))}
+      {images.map((img, i) =>
+        !img.src || img.status === "failed" || img.status === "loading" ? (
+          <div key={i} className={buttonClass} title={img.alt}>
+            <ImagePlaceholder
+              compact
+              status={img.status === "failed" ? "failed" : "loading"}
+              onRetry={img.onRetry}
+              onVisible={img.onVisible}
+            />
+          </div>
+        ) : (
+          <button
+            key={i}
+            className={buttonClass}
+            title={img.alt}
+            type="button"
+            onClick={img.onActivate}
+            onContextMenu={img.onContextMenu}
+          >
+            <img alt={img.alt} className={imgClass} src={img.src} />
+          </button>
+        ),
+      )}
     </div>
   );
 }

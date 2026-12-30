@@ -14,6 +14,7 @@ import {
   type TransportOptions,
 } from "@argus/remote-client";
 import {
+  CLIENT_FEATURE_IMAGE_REFS,
   MAC_HOST_FEATURES,
   type GatewayMethod,
   type HostFeatures,
@@ -63,6 +64,8 @@ export function connectionHooks(): ConnectionHooks {
 /** Pings over the Noise channel: a browser can't send WebSocket ping frames. */
 export const TRANSPORT_OPTIONS: TransportOptions = {
   keepalive: { method: "host.ping" satisfies GatewayMethod },
+  // Chat images arrive as sha256 refs, fetched on demand (`chatImages`).
+  features: [CLIENT_FEATURE_IMAGE_REFS],
 };
 
 /** Binary media routing, kept out of reactive state: hot path, no re-render. */

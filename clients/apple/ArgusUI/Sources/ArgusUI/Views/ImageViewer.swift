@@ -252,7 +252,7 @@ private struct ZoomableImagePage: View {
   private var isZoomed: Bool { scale > Self.zoomedThreshold }
 
   private var image: PlatformImage? {
-    host.cachedImage(agentId: agentKey, imageId: imageId).flatMap(PlatformImage.fromDataURI)
+    host.cachedImage(agentId: agentKey, imageId: imageId).flatMap { PlatformImage(data: $0.data) }
   }
 
   var body: some View {

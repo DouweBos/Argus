@@ -1814,6 +1814,14 @@ data class ChatHistorySearchResult(
 )
 
 @Serializable
+data class ChatImageChunk(
+  @SerialName("data") val data: String,
+  @SerialName("media_type") val mediaType: String,
+  @SerialName("bytes") val bytes: Long,
+  @SerialName("offset") val offset: Long,
+)
+
+@Serializable
 @JvmInline
 value class CheckConclusion(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -2759,6 +2767,11 @@ data class ConflictBlobs(
 )
 
 @Serializable
+data class ConnectionFeaturesParams(
+  @SerialName("features") val features: List<String>,
+)
+
+@Serializable
 data class ConnectionTypedEventsParams(
   @SerialName("on") val on: Boolean,
 )
@@ -2818,6 +2831,13 @@ data class ConversationHandoff(
 )
 
 @Serializable
+data class ConversationImage(
+  @SerialName("data") val data: String? = null,
+  @SerialName("media_type") val mediaType: String,
+  @SerialName("ref") val ref: ImageBlobRef? = null,
+)
+
+@Serializable
 @JvmInline
 value class ConversationMessageRole(val rawValue: String) {
   override fun toString(): String = rawValue
@@ -2852,7 +2872,7 @@ data class ConversationMessage(
   @SerialName("dutyRun") val dutyRun: ConversationDutyRun? = null,
   @SerialName("handoff") val handoff: ConversationHandoff? = null,
   @SerialName("id") val id: String,
-  @SerialName("images") val images: List<ImageAttachment>? = null,
+  @SerialName("images") val images: List<ConversationImage>? = null,
   @SerialName("note") val note: ConversationNote? = null,
   @SerialName("quote") val quote: ConversationQuote? = null,
   @SerialName("role") val role: ConversationMessageRole,
@@ -3060,8 +3080,9 @@ sealed interface ConversationToolCallChild {
 
 @Serializable
 data class ConversationToolResultBlockImageSource(
-  @SerialName("data") val data: String,
+  @SerialName("data") val data: String? = null,
   @SerialName("media_type") val mediaType: String,
+  @SerialName("ref") val ref: ImageBlobRef? = null,
   @SerialName("type") val type: String,
 )
 
@@ -4658,6 +4679,14 @@ data class HuddleTypingParams(
 data class ImageAttachment(
   @SerialName("data") val data: String,
   @SerialName("media_type") val mediaType: String,
+)
+
+@Serializable
+data class ImageBlobRef(
+  @SerialName("sha256") val sha256: String,
+  @SerialName("bytes") val bytes: Long,
+  @SerialName("width") val width: Long? = null,
+  @SerialName("height") val height: Long? = null,
 )
 
 @Serializable
@@ -7364,6 +7393,10 @@ data class RemoteImageAttachment(
 data class RemoteImageRef(
   @SerialName("image_id") val imageId: String,
   @SerialName("media_type") val mediaType: String,
+  @SerialName("sha256") val sha256: String? = null,
+  @SerialName("bytes") val bytes: Long? = null,
+  @SerialName("width") val width: Long? = null,
+  @SerialName("height") val height: Long? = null,
 )
 
 @Serializable
@@ -8569,9 +8602,13 @@ data class RemoteToolResultBlockText(
 
 @Serializable
 data class RemoteToolResultBlockImage(
-  @SerialName("type") val type: String,
   @SerialName("image_id") val imageId: String,
   @SerialName("media_type") val mediaType: String,
+  @SerialName("sha256") val sha256: String? = null,
+  @SerialName("bytes") val bytes: Long? = null,
+  @SerialName("width") val width: Long? = null,
+  @SerialName("height") val height: Long? = null,
+  @SerialName("type") val type: String,
 )
 
 @Serializable(with = RemoteToolResultBlock.Serializer::class)

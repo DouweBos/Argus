@@ -1,5 +1,6 @@
 import {
   type ComponentType,
+  Fragment,
   type MouseEvent,
   type ReactNode,
   useState,
@@ -37,11 +38,20 @@ type ImageBlock = Extract<ToolResultBlockData, { type: "image" }>;
 export interface ToolCallProps {
   toolCall: ToolCallData;
   /** Resolve an image block to a displayable src (argus-file:// or data URL). */
-  resolveImageSrc: (
+  resolveImageSrc?: (
     block: ImageBlock,
     toolName: string,
     input: Record<string, unknown>,
   ) => string | undefined;
+  /**
+   * Draw an image block yourself, e.g. one fetched on demand with its own
+   * loading and failed states. Wins over `resolveImageSrc`.
+   */
+  renderImage?: (
+    block: ImageBlock,
+    toolName: string,
+    input: Record<string, unknown>,
+  ) => ReactNode;
   /** Optional base64 fallback if the primary src fails to load. */
   resolveImageFallback?: (
     block: ImageBlock,
@@ -191,7 +201,18 @@ export function ToolCall(props: ToolCallProps) {
 
     return result.map((block, i) => {
       if (block.type === "image") {
-        const src = props.resolveImageSrc(block, toolCall.name, toolCall.input);
+        if (props.renderImage) {
+          return (
+            <Fragment key={i}>
+              {props.renderImage(block, toolCall.name, toolCall.input)}
+            </Fragment>
+          );
+        }
+        const src = props.resolveImageSrc?.(
+          block,
+          toolCall.name,
+          toolCall.input,
+        );
         const fallback = props.resolveImageFallback?.(
           block,
           toolCall.name,
@@ -507,6 +528,7 @@ export function ToolCall(props: ToolCallProps) {
                       key={child.toolCall.id}
                       toolCall={child.toolCall}
                       resolveImageSrc={props.resolveImageSrc}
+                      renderImage={props.renderImage}
                       resolveImageFallback={props.resolveImageFallback}
                       onImageActivate={props.onImageActivate}
                       onImageContextMenu={props.onImageContextMenu}

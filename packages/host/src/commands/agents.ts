@@ -28,6 +28,11 @@ import {
   searchChatHistory,
 } from "../services/agent/chatHistory";
 import {
+  agentRepoRoot,
+  chatImage,
+  resolveMessageImages,
+} from "../services/agent/chatImages";
+import {
   createCheckpoint,
   deleteCheckpoint,
   restoreCheckpoint,
@@ -83,6 +88,7 @@ import {
 import { importAllCliChats } from "../services/externalChats/importer";
 import { generateChatTitle } from "../services/llm/titleGenerator";
 import { showAgentNotification } from "../services/notifications/osNotification";
+import { wantsInlineImages } from "../services/remote/clientFeatures";
 import { routeFrontDeskMessage } from "../services/teammate/frontDeskRouting";
 
 /** Host commands come from the app on this machine. */
@@ -190,8 +196,21 @@ export function registerAgentCommands(): void {
   defineTypedCommand("search_chat_history", (p) =>
     searchChatHistory(p.repoRoot, p.query),
   );
-  defineTypedCommand("load_chat_history", (p) =>
-    loadConversation(p.repoRoot, p.historyId),
+  defineTypedCommand("load_chat_history", (p) => {
+    const saved = loadConversation(p.repoRoot, p.historyId);
+
+    // An older client reads image data inline; a huge chat can overflow it.
+    return saved && wantsInlineImages()
+      ? {
+          ...saved,
+          messages: saved.messages.map((m) =>
+            resolveMessageImages(p.repoRoot, m),
+          ),
+        }
+      : saved;
+  });
+  defineTypedCommand("chat_image_get", (p) =>
+    chatImage({ agentId: p.agentId, repoRoot: p.repoRoot }, p.sha256, p.offset),
   );
   defineTypedCommand("export_chat", ({ format, ...ref }) =>
     exportAgentChat(ref, format, "ipc"),
@@ -303,8 +322,21 @@ export function registerAgentCommands(): void {
   defineTypedCommand("publish_agent_snapshot", () => undefined);
   defineTypedCommand("get_agent_snapshot", (p) => {
     const live = readConversation(p.agentId);
+    if (!live) {
+      return null;
+    }
+    const repoRoot = wantsInlineImages() ? agentRepoRoot(p.agentId) : null;
 
-    return live ? JSON.stringify(live) : null;
+    return JSON.stringify(
+      repoRoot
+        ? {
+            ...live,
+            messages: live.messages.map((m) =>
+              resolveMessageImages(repoRoot, m),
+            ),
+          }
+        : live,
+    );
   });
   defineTypedCommand("submit_agent_message", ({ agentId, ...message }) => {
     noteHumanMessage(agentId);
@@ -331,9 +363,18 @@ export function registerAgentCommands(): void {
   defineTypedCommand("clear_agent_transcript", (p) =>
     clearConversation(p.agentId),
   );
-  defineTypedCommand("get_agent_transcript", (p) =>
-    livePage(p.agentId, { before: p.before, limit: p.limit }),
-  );
+  defineTypedCommand("get_agent_transcript", (p) => {
+    const page = livePage(p.agentId, { before: p.before, limit: p.limit });
+    const repoRoot =
+      page && wantsInlineImages() ? agentRepoRoot(p.agentId) : null;
+
+    return page && repoRoot
+      ? {
+          ...page,
+          messages: page.messages.map((m) => resolveMessageImages(repoRoot, m)),
+        }
+      : page;
+  });
   defineTypedCommand("notify_agent", (p) => {
     showAgentNotification(p.payload, { showLocal: p.showLocal });
   });

@@ -1,7 +1,7 @@
 /**
- * Agent transcripts: structured messages, optimistic sends, tasks, todos,
- * follow-ups and resolved images. Mirrors `HostStore+TranscriptSync`. Pages
- * come from `agents.transcript`; after that the host's `agent.transcript`
+ * Agent transcripts: structured messages, optimistic sends, tasks, todos
+ * and follow-ups (images live in `chatImages`). Mirrors
+ * `HostStore+TranscriptSync`. Pages come from `agents.transcript`; after that the host's `agent.transcript`
  * deltas keep them current, with a refetch whenever a delta doesn't follow.
  */
 
@@ -29,16 +29,13 @@ import {
   withValue,
 } from "../lib/transcriptMerge";
 import { useAgentsStore } from "./agents";
+import { chatImages } from "./chatImages";
 import { wireQuote } from "./composerQuote";
 import { currentTransport } from "./connection";
 import { settleDraft } from "./drafts";
 
 /** Messages fetched per transcript page (tail on open, older on scroll-up). */
 const TRANSCRIPT_PAGE = 80;
-
-export function imageKey(agentId: string, imageId: string): string {
-  return `${agentId}:${imageId}`;
-}
 
 /** The map with this agent's follow-ups replaced, or itself when unchanged. */
 function withFollowUps(
@@ -65,13 +62,10 @@ interface TranscriptsState {
   pendingToolByAgent: Record<string, string | null>;
   /** Cursor to fetch the next older page per agent (null = start reached). */
   prevBeforeByAgent: Record<string, number | null>;
-  /** Resolved image bytes keyed by `${agentId}:${imageId}` → data URL. */
-  imageCache: Record<string, string>;
 
   loadTranscript: (agentId: string) => Promise<void>;
   /** Fetch and prepend the next page of older messages (lazy scroll-up). */
   loadOlderMessages: (agentId: string) => Promise<void>;
-  loadImage: (agentId: string, imageId: string) => Promise<void>;
   sendMessage: (
     agentId: string,
     message: string,
@@ -91,7 +85,6 @@ const EMPTY = {
   followUpsByAgent: {},
   pendingToolByAgent: {},
   prevBeforeByAgent: {},
-  imageCache: {},
 } satisfies Partial<TranscriptsState>;
 
 // Where each transcript's newest page sits in the host's deltas. An agent
@@ -193,27 +186,6 @@ export const useTranscriptsStore = create<TranscriptsState>()((set, get) => ({
     }));
   },
 
-  loadImage: async (agentId, imageId) => {
-    const key = imageKey(agentId, imageId);
-    if (get().imageCache[key]) {
-      return;
-    }
-    const t = currentTransport();
-    if (!t) {
-      return;
-    }
-    try {
-      const { data, media_type } = await request(t, "agents.image", {
-        agent_id: agentId,
-        image_id: imageId,
-      });
-      const url = `data:${media_type};base64,${data}`;
-      set((s) => ({ imageCache: { ...s.imageCache, [key]: url } }));
-    } catch {
-      // Leave uncached; the next event's refetch retries.
-    }
-  },
-
   sendMessage: async (agentId, message, images, displayText, quote) => {
     const t = currentTransport();
     if (!t) {
@@ -234,19 +206,14 @@ export const useTranscriptsStore = create<TranscriptsState>()((set, get) => ({
       ...(quote ? { quote } : {}),
       timestamp: Date.now(),
     };
+    // Shown from the device's own bytes, never fetched.
+    imageRefs.forEach((ref, i) =>
+      chatImages.seed({ agentId }, ref, images?.[i]?.data ?? ""),
+    );
     set((s) => ({
       optimisticByAgent: {
         ...s.optimisticByAgent,
         [agentId]: [...(s.optimisticByAgent[agentId] ?? []), optimistic],
-      },
-      imageCache: {
-        ...s.imageCache,
-        ...Object.fromEntries(
-          (images ?? []).map((img, i) => [
-            imageKey(agentId, `${id}:img:${i}`),
-            `data:${img.media_type};base64,${img.data}`,
-          ]),
-        ),
       },
     }));
 

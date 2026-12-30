@@ -361,7 +361,7 @@ private fun TranscriptList(
             when (row) {
               is SimpleTranscript.Item.Message -> TranscriptMessageView(row.message, outer, days.header(row.id))
               is SimpleTranscript.Item.Steps -> SimpleStepsRow(row.working, row.labels, column)
-              is SimpleTranscript.Item.Image -> Box(column) { SimpleScreenshot(row.imageId) }
+              is SimpleTranscript.Item.Image -> Box(column) { SimpleScreenshot(row.ref) }
               is SimpleTranscript.Item.Decision -> SimpleDecision(row, column)
             }
           }

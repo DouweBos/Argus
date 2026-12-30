@@ -260,7 +260,7 @@ extension HostStore {
     "stopped:\(historyId)\n\(repoRoot)"
   }
 
-  public static func parseStoppedKey(_ key: String) -> (historyId: String, repoRoot: String)? {
+  nonisolated public static func parseStoppedKey(_ key: String) -> (historyId: String, repoRoot: String)? {
     guard key.hasPrefix("stopped:") else { return nil }
     let parts = key.dropFirst("stopped:".count).components(separatedBy: "\n")
     guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
@@ -440,14 +440,30 @@ extension HostStore {
   /// message's — carry their bytes with them and have no server-side id.
   /// Asking the computer for one is a request that can only fail.
   public static func isLocallySeeded(imageId: String) -> Bool {
-    imageId.contains(":img:")
+    ChatImageCache.isLocallySeeded(imageId: imageId)
   }
 
+  /// Fetch one image by id, using the ref a transcript registered for it when there is one.
   public func loadImage(agentId key: String, imageId: String) async {
-    guard !Self.isLocallySeeded(imageId: imageId) else { return }
-    let cacheKey = imageKey(key, imageId)
-    guard imageCache[cacheKey] == nil, let backend else { return }
+    await chatImages.load(agentKey: key, imageId: imageId)
+  }
 
+  public func cachedImage(agentId key: String, imageId: String) -> ChatImageCache.Image? {
+    chatImages.image(agentKey: key, imageId: imageId)
+  }
+
+  /// Seed the cache directly — used for locally attached images so an
+  /// optimistic bubble shows its attachments before any round trip.
+  public func seedImage(agentId key: String, imageId: String, dataURI: String) {
+    guard let comma = dataURI.firstIndex(of: ","),
+      let data = Data(base64Encoded: String(dataURI[dataURI.index(after: comma)...]))
+    else { return }
+    let header = dataURI.hasPrefix("data:") ? dataURI.dropFirst(5).prefix(while: { $0 != ";" && $0 != "," }) : ""
+    let mediaType = header.contains("/") ? String(header) : "image/png"
+    chatImages.seed(agentKey: key, imageId: imageId, image: .init(data: data, mediaType: mediaType))
+  }
+
+  func installChatImageFetcher() {
     struct LiveParams: Encodable {
       let agent_id: String
       let image_id: String
@@ -457,30 +473,33 @@ extension HostStore {
       let history_id: String
       let image_id: String
     }
-
-    let image: RemoteImageData?
-    if let stopped = Self.parseStoppedKey(key) {
-      image = try? await backend.request(
-        .agentsStoppedImage,
-        StoppedParams(
-          repo_root: stopped.repoRoot, history_id: stopped.historyId, image_id: imageId),
-        as: RemoteImageData.self)
-    } else {
-      image = try? await backend.request(
-        .agentsImage, LiveParams(agent_id: key, image_id: imageId), as: RemoteImageData.self)
+    chatImages.fetcher = ChatImageCache.Fetcher(
+      chunk: { [weak self] sha, key, offset in
+        guard let backend = await self?.backend else { throw Transport.TransportError.notReady }
+        let stopped = Self.parseStoppedKey(key)
+        let params = ArgusProtocol.MethodsTypes.AgentsChatImageParams(
+          agentId: stopped == nil ? key : nil, repoRoot: stopped?.repoRoot, sha256: sha,
+          offset: offset == 0 ? nil : offset)
+        // A 4 MiB chunk over a slow phone link outlasts the default.
+        return try await backend.request(
+          ArgusProtocol.Methods.AgentsChatImage.self, params, timeout: .seconds(60))
+      },
+      byId: { [weak self] key, imageId in
+        guard let backend = await self?.backend else { throw Transport.TransportError.notReady }
+        if let stopped = Self.parseStoppedKey(key) {
+          return try await backend.request(
+            .agentsStoppedImage,
+            StoppedParams(repo_root: stopped.repoRoot, history_id: stopped.historyId, image_id: imageId),
+            as: RemoteImageData.self)
+        }
+        return try await backend.request(
+          .agentsImage, LiveParams(agent_id: key, image_id: imageId), as: RemoteImageData.self)
+      })
+    chatImages.onFailure = { [weak self] failure in
+      self?.hooks.track(
+        .imageFetchFailed(
+          reason: failure.reason, retry: failure.retry, sizeBucket: ChatImageCache.sizeBucket(failure.bytes)))
     }
-    guard let image else { return }
-    imageCache[cacheKey] = image.dataURI
-  }
-
-  public func cachedImage(agentId key: String, imageId: String) -> String? {
-    imageCache[imageKey(key, imageId)]
-  }
-
-  /// Seed the cache directly — used for locally attached images so an
-  /// optimistic bubble shows its attachments before any round trip.
-  public func seedImage(agentId key: String, imageId: String, dataURI: String) {
-    imageCache[imageKey(key, imageId)] = dataURI
   }
 
   // MARK: Subscriptions

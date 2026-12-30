@@ -366,6 +366,8 @@ enum MacTelemetryEvent {
   case transcriptWorkLogOpened(working: Bool)
   /// The image viewer was opened, paged, or an image copied, saved or opened in Preview from it.
   case imageViewerUsed(action: ImageViewerAction)
+  /// A transcript image failed on the Mac's side: timed out, connection lost or undecodable bytes.
+  case imageFetchFailed(reason: ChatImageCache.FailureReason, retry: Bool, sizeBucket: String)
   /// A message's author badge opened the Slack message or Linear comment it came from.
   case messageSourceOpened(source: MessageSourceKind)
   /// A reference card under an agent's message was opened.
@@ -579,6 +581,7 @@ enum MacTelemetryEvent {
     case .transcriptCopied: "mac_transcript_copied"
     case .transcriptWorkLogOpened: "mac_transcript_work_log_opened"
     case .imageViewerUsed: "mac_image_viewer_used"
+    case .imageFetchFailed: "mac_image_fetch_failed"
     case .messageSourceOpened: "mac_message_source_opened"
     case .referenceCardOpened: "mac_reference_card_opened"
     case .teammateThreadOpened: "mac_teammate_thread_opened"
@@ -780,6 +783,8 @@ enum MacTelemetryEvent {
       ["working": working]
     case .imageViewerUsed(let action):
       ["action": action.rawValue]
+    case .imageFetchFailed(let reason, let retry, let sizeBucket):
+      ["reason": reason.rawValue, "retry": retry, "size_bucket": sizeBucket]
     case .messageSourceOpened(let source):
       ["source": source.rawValue]
     case .referenceCardOpened(let kind):

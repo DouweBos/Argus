@@ -7,6 +7,8 @@ import type {
   AgentConversationMeta,
   AgentTranscriptDelta,
   EventPayloads,
+  ImageBlobRef,
+  RemoteImageRef,
   RemoteMessage,
   RemoteMessageChange,
   RemoteMessageCommand,
@@ -28,10 +30,7 @@ import { type VisibilityOptions, visibleMessages } from "./visibility";
  * omitted.
  */
 export type RawResultBlock =
-  | {
-      type: "image";
-      source: { data: string; media_type: string; type: string };
-    }
+  | { type: "image"; source: RawImage & { type: string } }
   | { type: "text"; text: string };
 export interface RawToolCall {
   id?: string;
@@ -47,9 +46,11 @@ export interface RawToolCall {
 export type RawChild =
   | { kind: "text"; text: string }
   | { kind: "tool_use"; toolCall: RawToolCall };
+/** Inline `data`, or a `ref` to the project's blob store once the host stored it. */
 export interface RawImage {
-  data: string;
+  data?: string;
   media_type: string;
+  ref?: ImageBlobRef;
 }
 export interface RawSource {
   kind?: string;
@@ -124,10 +125,32 @@ function imageId(messageId: string, slot: string, blockIndex: number): string {
   return `${messageId}:${slot}:${blockIndex}`;
 }
 
+/**
+ * What a client gets for an image: its positional id always, and the blob's
+ * sha256, size and dimensions when it declared `image_refs`.
+ */
+function imageRef(id: string, img: RawImage, refs: boolean): RemoteImageRef {
+  const ref = refs ? img.ref : undefined;
+
+  return {
+    image_id: id,
+    media_type: img.media_type,
+    ...(ref
+      ? {
+          sha256: ref.sha256,
+          bytes: ref.bytes,
+          ...(ref.width ? { width: ref.width } : {}),
+          ...(ref.height ? { height: ref.height } : {}),
+        }
+      : {}),
+  };
+}
+
 function resultBlocks(
   messageId: string,
   toolUseId: string,
   result: RawToolCall["result"],
+  refs: boolean,
 ): RemoteToolResultBlock[] {
   if (result == null) {
     return [];
@@ -140,8 +163,7 @@ function resultBlocks(
     if (block.type === "image") {
       return {
         type: "image",
-        image_id: imageId(messageId, toolUseId, i),
-        media_type: block.source.media_type,
+        ...imageRef(imageId(messageId, toolUseId, i), block.source, refs),
       };
     }
     if (block.type === "text") {
@@ -177,7 +199,11 @@ function toRemoteBackground(
   };
 }
 
-function toRemoteToolCall(messageId: string, tc: RawToolCall): RemoteToolCall {
+function toRemoteToolCall(
+  messageId: string,
+  tc: RawToolCall,
+  refs: boolean,
+): RemoteToolCall {
   const id = tc.id ?? "";
   const status = toolStatus(tc);
   const children = tc.children?.map(
@@ -186,7 +212,7 @@ function toRemoteToolCall(messageId: string, tc: RawToolCall): RemoteToolCall {
         ? { kind: "text", text: c.text }
         : {
             kind: "tool_use",
-            tool_call: toRemoteToolCall(messageId, c.toolCall),
+            tool_call: toRemoteToolCall(messageId, c.toolCall, refs),
           },
   );
 
@@ -194,7 +220,7 @@ function toRemoteToolCall(messageId: string, tc: RawToolCall): RemoteToolCall {
     id,
     name: tc.name ?? "tool",
     input: tc.input ?? {},
-    result_blocks: resultBlocks(messageId, id, tc.result),
+    result_blocks: resultBlocks(messageId, id, tc.result, refs),
     ...(children && children.length > 0 ? { children } : {}),
     ...(tc.pendingPermission ? { pending_permission: true } : {}),
     ...(tc.expired ? { expired: true } : {}),
@@ -220,13 +246,13 @@ function toRemoteChange(c: RemoteMessageChange): RemoteMessageChange {
   };
 }
 
-export function toRemoteMessage(m: RawMessage): RemoteMessage {
+/** `refs`: the client declared `image_refs`, so images carry their blob's sha256. */
+export function toRemoteMessage(m: RawMessage, refs = false): RemoteMessage {
   const messageId = m.id ?? "";
   const role = m.role === "user" || m.role === "system" ? m.role : "assistant";
-  const images = (m.images ?? []).map((img, i) => ({
-    image_id: imageId(messageId, "msg", i),
-    media_type: img.media_type,
-  }));
+  const images = (m.images ?? []).map((img, i) =>
+    imageRef(imageId(messageId, "msg", i), img, refs),
+  );
   const source =
     m.source?.kind === "mcp" && m.source.tool
       ? {
@@ -242,7 +268,7 @@ export function toRemoteMessage(m: RawMessage): RemoteMessage {
     role,
     text_blocks: (m.textBlocks ?? []).filter((t) => t.trim().length > 0),
     tool_calls: (m.toolCalls ?? []).map((tc) =>
-      toRemoteToolCall(messageId, tc),
+      toRemoteToolCall(messageId, tc, refs),
     ),
     ...(images.length > 0 ? { images } : {}),
     ...(source ? { source } : {}),
@@ -363,23 +389,21 @@ export function toRemoteTodos(conv: RawConversation): RemoteTodo[] | null {
 
 /**
  * Re-walk a conversation minting the same image ids as `toRemoteMessage`, so
- * `agents.image` can resolve an id → its base64 bytes without server state.
+ * `agents.image` can resolve an id without server state. The image may be
+ * inline or a ref the caller reads from the blob store.
  */
 export function findImage(
   conv: RawConversation,
   wanted: string,
-): { data: string; media_type: string } | null {
-  type Found = { data: string; media_type: string } | null;
+): RawImage | null {
+  type Found = RawImage | null;
   const walkTool = (messageId: string, tc: RawToolCall): Found => {
     let result: Found = null;
     const id = tc.id ?? "";
     if (Array.isArray(tc.result)) {
       tc.result.forEach((block, i) => {
         if (block.type === "image" && imageId(messageId, id, i) === wanted) {
-          result = {
-            data: block.source.data,
-            media_type: block.source.media_type,
-          };
+          result = block.source;
         }
       });
     }
@@ -404,9 +428,7 @@ export function findImage(
       (_img, i) => imageId(messageId, "msg", i) === wanted,
     );
     if (msgImage !== -1) {
-      const img = images[msgImage];
-
-      return { data: img.data, media_type: img.media_type };
+      return images[msgImage];
     }
     for (const tc of m.toolCalls ?? []) {
       const found = walkTool(messageId, tc);
@@ -419,6 +441,24 @@ export function findImage(
   return null;
 }
 
+/** Whether any image in the conversation is the blob `sha256`. */
+export function showsImage(conv: RawConversation, sha256: string): boolean {
+  const inTool = (tc: RawToolCall): boolean =>
+    (Array.isArray(tc.result) &&
+      tc.result.some(
+        (b) => b.type === "image" && b.source.ref?.sha256 === sha256,
+      )) ||
+    (tc.children ?? []).some(
+      (c) => c.kind === "tool_use" && inTool(c.toolCall),
+    );
+
+  return (conv.messages ?? []).some(
+    (m) =>
+      (m.images ?? []).some((img) => img.ref?.sha256 === sha256) ||
+      (m.toolCalls ?? []).some(inTool),
+  );
+}
+
 /**
  * Slice a transcript into a page. `before` → the page ending there (older
  * history); `after` → forward from there; neither → the tail, so a fresh open
@@ -427,7 +467,7 @@ export function findImage(
 export function transcriptPage(
   conv: RawConversation,
   cursor: { after?: number; before?: number; limit?: number },
-  options: VisibilityOptions = {},
+  options: VisibilityOptions & { refs?: boolean } = {},
 ): {
   messages: RemoteMessage[];
   next_after: number | null;
@@ -455,7 +495,7 @@ export function transcriptPage(
     messages: visibleMessages<RawMessage, RawToolCall>(
       raw.slice(start, end),
       options,
-    ).map(toRemoteMessage),
+    ).map((m) => toRemoteMessage(m, options.refs ?? false)),
     next_after: end < total ? end : null,
     prev_before: start > 0 ? start : null,
     total,
@@ -467,6 +507,10 @@ export type RemoteTranscriptDelta = z.infer<
 >;
 
 const remoteDeltas = new WeakMap<AgentTranscriptDelta, RemoteTranscriptDelta>();
+const remoteDeltasWithRefs = new WeakMap<
+  AgentTranscriptDelta,
+  RemoteTranscriptDelta
+>();
 
 /**
  * A host delta in the phone's terms, with `meta` the conversation's fields as
@@ -476,8 +520,10 @@ const remoteDeltas = new WeakMap<AgentTranscriptDelta, RemoteTranscriptDelta>();
 export function toRemoteTranscriptDelta(
   delta: AgentTranscriptDelta,
   meta: AgentConversationMeta,
+  refs = false,
 ): RemoteTranscriptDelta {
-  const cached = remoteDeltas.get(delta);
+  const cache = refs ? remoteDeltasWithRefs : remoteDeltas;
+  const cached = cache.get(delta);
   if (cached) {
     return cached;
   }
@@ -490,7 +536,7 @@ export function toRemoteTranscriptDelta(
     }
     const [shown] = visibleMessages<RawMessage, RawToolCall>([op.message]);
     if (shown) {
-      messages.push(toRemoteMessage(shown));
+      messages.push(toRemoteMessage(shown, refs));
     } else {
       removed.push(op.message.id);
     }
@@ -509,7 +555,7 @@ export function toRemoteTranscriptDelta(
     todos: toRemoteTodos(meta),
     follow_ups: meta.followUps ?? [],
   };
-  remoteDeltas.set(delta, out);
+  cache.set(delta, out);
 
   return out;
 }

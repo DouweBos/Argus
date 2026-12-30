@@ -74,7 +74,7 @@ import {
   RemoteTask,
   RemoteTodo,
 } from "./models";
-import { LineAttribution } from "./models/agents";
+import { ChatImageChunk, LineAttribution } from "./models/agents";
 import {
   AssistantClient,
   AssistantNavigate,
@@ -390,6 +390,17 @@ export const MethodParams = {
     repo_root: z.string(),
     history_id: z.string(),
     image_id: z.string(),
+  }),
+  /**
+   * A stored chat image by sha256, from the blob store of a live agent's
+   * project (`agent_id`) or of a saved chat's project (`repo_root`). Big images
+   * come in pieces: ask again from `offset + decoded length` until `bytes`.
+   */
+  "agents.chat_image": z.object({
+    agent_id: z.string().optional(),
+    repo_root: z.string().optional(),
+    sha256: z.string(),
+    offset: z.number().int().nonnegative().optional(),
   }),
   /** Titles and message text across the project's saved chats. */
   "agents.history_search": z.object({
@@ -1868,6 +1879,7 @@ export const MethodResult = {
     data: z.string(),
     media_type: z.string(),
   }),
+  "agents.chat_image": ChatImageChunk,
   /** Saved chats that match, by history id; message matches are capped per chat. */
   "agents.history_search": z.object({
     results: z.array(

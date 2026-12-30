@@ -43,7 +43,10 @@ import type {
   RemoteAgentStatus,
 } from "@argus/remote-protocol";
 import {
+  CLIENT_FEATURE_IMAGE_REFS,
+  CONNECTION_FEATURES,
   CONNECTION_TYPED_EVENTS,
+  ConnectionFeaturesParams,
   ConnectionTypedEventsParams,
   HuddleJoinParams,
   HuddleSayParams,
@@ -62,6 +65,7 @@ import {
 import { addHostEventSink } from "@argus/host/bus";
 import { log } from "@argus/host/logger";
 import { appState } from "../../state";
+import { agentRepoRoot, resolveMessageImages } from "../agent/chatImages";
 import { currentDraft } from "../agent/conversation/drafts";
 import { onBrowserFrame } from "../browser/frameForward";
 import { wantsNotification } from "../notifications/categories";
@@ -91,6 +95,11 @@ import {
   type DeviceMediaController,
   type GatewayContext,
 } from "./capabilities";
+import {
+  clientHasFeature,
+  dropClientFeatures,
+  setClientFeatures,
+} from "./clientFeatures";
 import {
   guestChatIdentity,
   guestState,
@@ -269,6 +278,26 @@ const TYPED_AGENT_KINDS = new Set([
   "transcript",
 ]);
 
+/** A raw delta with its images' bytes inline, for a client from before `image_refs`. */
+function inlineDeltaImages(
+  agentId: string,
+  delta: AgentTranscriptDelta,
+): AgentTranscriptDelta {
+  const repoRoot = agentRepoRoot(agentId);
+  if (!repoRoot) {
+    return delta;
+  }
+
+  return {
+    ...delta,
+    ops: delta.ops.map((op) =>
+      op.op === "remove"
+        ? op
+        : { ...op, message: resolveMessageImages(repoRoot, op.message) },
+    ),
+  };
+}
+
 export class DeviceConnection
   extends GatewayConnection
   implements DeviceMediaController
@@ -413,6 +442,7 @@ export class DeviceConnection
    * leaves a simulator locked to a socket that no longer exists.
    */
   dispose(): void {
+    dropClientFeatures(this.connectionId);
     for (const deviceId of [...this.watched.keys()]) {
       this.unwatch(deviceId);
     }
@@ -606,6 +636,15 @@ export class DeviceConnection
     if (method === CONNECTION_TYPED_EVENTS) {
       return this.handleTypedEvents(params);
     }
+    if (method === CONNECTION_FEATURES) {
+      const parsed = ConnectionFeaturesParams.safeParse(params);
+      if (!parsed.success) {
+        throw new GatewayError("bad_request", "invalid connection.features");
+      }
+      setClientFeatures(this.connectionId, parsed.data.features);
+
+      return {};
+    }
 
     return await runInConnection(this.connectionId, () =>
       dispatch(method, params, this.ctx),
@@ -793,11 +832,22 @@ export class DeviceConnection
     if (scope !== null && !this.subscriptions.has(scope)) {
       return;
     }
-    if (this.typed) {
-      const agent = parseAgentChannel(channel);
-      if (agent && TYPED_AGENT_KINDS.has(agent.kind)) {
-        return;
-      }
+    const agent = parseAgentChannel(channel);
+    if (this.typed && agent && TYPED_AGENT_KINDS.has(agent.kind)) {
+      return;
+    }
+    if (
+      agent?.kind === "transcript" &&
+      !clientHasFeature(this.connectionId, CLIENT_FEATURE_IMAGE_REFS)
+    ) {
+      this.pushEvent("ipc", null, {
+        channel,
+        args: [
+          inlineDeltaImages(agent.agentId, args[0] as AgentTranscriptDelta),
+        ],
+      });
+
+      return;
     }
     this.pushEvent("ipc", null, { channel, args });
   }
@@ -1068,7 +1118,11 @@ export class DeviceConnection
         this.pushEvent(
           "agent.transcript",
           agentId,
-          toRemoteTranscriptDelta(delta, meta),
+          toRemoteTranscriptDelta(
+            delta,
+            meta,
+            clientHasFeature(this.connectionId, CLIENT_FEATURE_IMAGE_REFS),
+          ),
         );
         // The status carries the title lists show, and what the agent awaits:
         // a question answered mid-turn changes no runner state.

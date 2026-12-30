@@ -16,6 +16,8 @@ class FakeGatewaySocket {
   onclose: (() => void) | null = null;
   onerror: (() => void) | null = null;
   session: NoiseSession | null = null;
+  /** JSON envelopes the device sent after the handshake. */
+  readonly received: { type: string; method?: string; params?: unknown }[] = [];
   private readonly hs = new NoiseHandshake({
     role: "responder",
     staticKey: FakeGatewaySocket.host,
@@ -31,6 +33,13 @@ class FakeGatewaySocket {
 
   send(bytes: Uint8Array): void {
     if (this.session) {
+      const plain = this.session.decrypt(bytes);
+      if (plain[0] === TAG_JSON) {
+        this.received.push(
+          JSON.parse(new TextDecoder().decode(plain.slice(1))),
+        );
+      }
+
       return;
     }
     this.hs.readMessage(bytes);
@@ -91,6 +100,35 @@ describe("transport with an async static key", () => {
 
     expect(states).toEqual(["connecting", "handshaking", "ready"]);
     expect(FakeGatewaySocket.last?.url).toBe("wss://argus-test.example/device");
+    transport.disconnect();
+  });
+
+  it("declares its features before resubscribing", async () => {
+    vi.stubGlobal("WebSocket", Object.assign(FakeGatewaySocket, { OPEN: 1 }));
+    const device = generateKeypair();
+    const transport = new Transport(
+      {
+        url: "wss://argus-test.example",
+        devPrivB64: toBase64(device.priv),
+        devPubB64: toBase64(device.pub),
+        hostPubB64: toBase64(FakeGatewaySocket.host.pub),
+      },
+      { onState: () => {}, onEvent: () => {} },
+      { features: ["image_refs"] },
+    );
+    transport.subscribe("agent-1", true);
+    transport.connect();
+    await vi.waitFor(() =>
+      expect(FakeGatewaySocket.last?.received.length).toBe(2),
+    );
+
+    const [first, second] = FakeGatewaySocket.last?.received ?? [];
+    expect(first).toMatchObject({
+      type: "req",
+      method: "connection.features",
+      params: { features: ["image_refs"] },
+    });
+    expect(second).toMatchObject({ type: "sub" });
     transport.disconnect();
   });
 });

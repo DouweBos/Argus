@@ -62,7 +62,7 @@ class LocalBackendTest {
     val path = dir.resolve("h.sock").toString()
     val server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).apply { bind(UnixDomainSocketAddress.of(path)) }
     val platform = CompletableDeferred<EventEnvelope>()
-    val backend = LocalBackend(path) { platform.complete(it) }
+    val backend = LocalBackend(LocalTransport(path, features = emptyList())) { platform.complete(it) }
     val host = thread {
       server.accept().use { conn ->
         val id = conn.receiveId()
@@ -93,7 +93,7 @@ class LocalBackendTest {
     val dir = Files.createTempDirectory("lb")
     val path = dir.resolve("h.sock").toString()
     val server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).apply { bind(UnixDomainSocketAddress.of(path)) }
-    val backend = LocalBackend(path)
+    val backend = LocalBackend(LocalTransport(path, features = emptyList()))
     val host = thread {
       server.accept().use { conn ->
         conn.receiveId()

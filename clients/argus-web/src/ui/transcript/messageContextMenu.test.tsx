@@ -26,7 +26,7 @@ const show = (message: RemoteMessage, wiring: MessageMenu | undefined) =>
     <TranscriptMessage
       agentId="a1"
       msg={message}
-      imageSrc={() => undefined}
+      imageScope={{ agentId: "a1" }}
       live
       menu={wiring}
     />,

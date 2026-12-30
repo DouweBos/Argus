@@ -1,6 +1,7 @@
 package dev.houwert.argus.kit.net
 
 import dev.houwert.argus.kit.json.stringValue
+import dev.houwert.argus.kit.protocol.ClientFeatures
 import dev.houwert.argus.kit.protocol.EmptyParams
 import dev.houwert.argus.kit.protocol.ProtocolJson
 import dev.houwert.argus.kit.protocol.RemoteCommand
@@ -47,6 +48,8 @@ import kotlinx.serialization.json.JsonNull
 class LocalTransport(
   val path: String,
   private val connector: (String) -> LocalConnection = LocalSockets::connect,
+  /** Declared on every connection, before anything else is sent. */
+  private val features: List<String> = ClientFeatures.ALL,
 ) {
   private val serial = Dispatchers.IO.limitedParallelism(1)
   private val scope = CoroutineScope(SupervisorJob() + serial)
@@ -120,6 +123,9 @@ class LocalTransport(
     }
     connection = conn
     backoff = INITIAL_BACKOFF
+    if (features.isNotEmpty()) emit(ClientFeatures.request(sendSeq++, features))
+    // A failed write already counted this connection as lost.
+    if (connection !== conn) return
     setState(Transport.State.Ready)
     reader = scope.launch(Dispatchers.IO) { readLoop(conn, current) }
   }

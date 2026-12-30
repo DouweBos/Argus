@@ -248,6 +248,12 @@ export interface EventMap {
     source: "history" | "live";
     via: "ipc" | "remote";
   };
+  /** A client asked for a chat image by sha256 and the host couldn't serve it. */
+  chat_image_fetch_failed: {
+    reason: "invalid_sha" | "not_found";
+    /** The `chat_image_get` command, or `agents.chat_image` from an app. */
+    via: "ipc" | "remote";
+  };
   /** Saving a chat to history threw; sent on the 1st, 10th, 100th… failure in a row. */
   chat_history_save_failed: {
     reason: "no_space" | "other" | "permission" | "string_length";

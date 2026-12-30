@@ -2,6 +2,7 @@ package dev.houwert.argus.core.stores
 
 import dev.houwert.argus.core.backend.HostBackendKind
 import dev.houwert.argus.core.git.ScopedDiff
+import dev.houwert.argus.core.images.ChatImage
 import dev.houwert.argus.core.git.SessionDiffScope
 import dev.houwert.argus.kit.net.TransportException
 import dev.houwert.argus.kit.protocol.EmptyParams
@@ -353,28 +354,9 @@ fun HostStore.hasOlderMessages(key: String) = key in _prevBeforeByAgent.value
 /** Locally seeded attachments carry their bytes and have no server-side id; asking for one can only fail. */
 fun HostStore.Companion.isLocallySeeded(imageId: String) = ":img:" in imageId
 
-suspend fun HostStore.loadImage(agentId: String, imageId: String) {
-  if (HostStore.isLocallySeeded(imageId)) return
-  val cacheKey = imageKey(agentId, imageId)
-  if (cacheKey in _imageCache.value) return
-  val backend = backend ?: return
-  val stopped = HostStore.parseStoppedKey(agentId)
-  val dataUri = runCatching {
-    if (stopped != null) {
-      backend.request(Methods.AgentsStoppedImage, MethodsTypes.AgentsStoppedImageParams(stopped.repoRoot, stopped.historyId, imageId))
-        .let { "data:${it.mediaType};base64,${it.data}" }
-    } else {
-      backend.request(Methods.AgentsImage, MethodsTypes.AgentsImageParams(agentId, imageId)).let { "data:${it.mediaType};base64,${it.data}" }
-    }
-  }.getOrNull() ?: return
-  _imageCache.update { it + (cacheKey to dataUri) }
-}
-
-fun HostStore.cachedImage(agentId: String, imageId: String): String? = _imageCache.value[imageKey(agentId, imageId)]
-
 /** Seed the cache directly, so an optimistic bubble shows its attachments before any round trip. */
 fun HostStore.seedImage(agentId: String, imageId: String, dataUri: String) {
-  _imageCache.update { it + (imageKey(agentId, imageId) to dataUri) }
+  ChatImage.fromDataUri(dataUri)?.let { chatImages.seed(agentId, imageId, it) }
 }
 
 // Subscriptions

@@ -74,6 +74,12 @@ sealed interface TelemetryEvent {
     override val properties get() = mapOf("age_bucket" to ageBucket(ageSeconds))
   }
 
+  /** A chat image couldn't be fetched for a reason the computer can't see: [reason] is `timeout`, `connection` or `decode`. */
+  data class ImageFetchFailed(val reason: String, val retry: Boolean, val sizeBucket: String) : TelemetryEvent {
+    override val name = "android_image_fetch_failed"
+    override val properties get() = mapOf("reason" to reason, "retry" to retry, "size_bucket" to sizeBucket)
+  }
+
   // Store events (mapped in Telemetry.from)
 
   data class MessageSent(val queued: Boolean, val hasImages: Boolean, val length: Int) : TelemetryEvent {

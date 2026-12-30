@@ -38,8 +38,6 @@ interface ChatsState {
   stoppedErrorByRepo: Record<string, string | null>;
   /** A saved chat's messages, keyed by `${repoRoot}:${historyId}`. */
   transcripts: Record<string, StoppedTranscript>;
-  /** A saved chat's images, keyed like `transcripts` plus `:${imageId}`, as data URLs. */
-  images: Record<string, string>;
 
   loadStopped: (repoRoot: string) => Promise<void>;
   search: (repoRoot: string, query: string) => Promise<HistorySearchResult[]>;
@@ -60,18 +58,12 @@ interface ChatsState {
     target: ChatExportTarget,
     format: ChatExportFormat,
   ) => Promise<void>;
-  loadImage: (
-    repoRoot: string,
-    historyId: string,
-    imageId: string,
-  ) => Promise<void>;
 }
 
 const EMPTY = {
   stoppedByRepo: {},
   stoppedErrorByRepo: {},
   transcripts: {},
-  images: {},
 } satisfies Partial<ChatsState>;
 
 export function chatKey(repoRoot: string, historyId: string): string {
@@ -201,24 +193,6 @@ export const useChatsStore = create<ChatsState>()((set, get) => ({
     }
   },
 
-  loadImage: async (repoRoot, historyId, imageId) => {
-    const key = `${chatKey(repoRoot, historyId)}:${imageId}`;
-    if (get().images[key]) {
-      return;
-    }
-    try {
-      const { data, media_type } = await request(
-        connected(),
-        "agents.stopped_image",
-        { repo_root: repoRoot, history_id: historyId, image_id: imageId },
-      );
-      set((s) => ({
-        images: { ...s.images, [key]: `data:${media_type};base64,${data}` },
-      }));
-    } catch {
-      // Left blank; reopening the chat retries.
-    }
-  },
 }));
 
 /** `sessions.changed` and friends: the lists already held, refetched. */

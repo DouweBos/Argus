@@ -24,6 +24,7 @@ import { stopPowerAssertion } from "./serverMode";
 import { destroyAllAgents, spawnSpare } from "./services/agent/agentService";
 import { sweepAgentTmpDirs } from "./services/agent/agentTmp";
 import { startLineAttribution } from "./services/agent/attribution/attribution";
+import { startChatImages } from "./services/agent/chatImages";
 import {
   startHostConversations,
   stopHostConversations,
@@ -330,6 +331,8 @@ export function startHost(options: StartHostOptions = {}): StartedHost {
   registerHostCommands();
   // Until a UI claims them, the host folds agent conversations itself.
   startHostConversations();
+  // Images in live chats go to their project's blob store as they arrive.
+  startChatImages();
   // Agents the daemon kept running while no host was up; then the temp dirs
   // nobody owns any more.
   startAgentReattach()

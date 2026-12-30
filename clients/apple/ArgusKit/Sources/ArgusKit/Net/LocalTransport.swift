@@ -106,6 +106,7 @@ public actor LocalTransport {
     switch state {
     case .ready:
       backoff = .milliseconds(200)
+      declareFeatures()
       setState(.ready)
       receive(generation: current)
     case .failed, .cancelled, .waiting:
@@ -195,6 +196,13 @@ public actor LocalTransport {
     case .unknown:
       break
     }
+  }
+
+  /// Sent ahead of anything a store asks, so transcripts come in the shape this client reads.
+  private func declareFeatures() {
+    guard let data = ClientFeatures.request(seq: sendSeq) else { return }
+    sendSeq += 1
+    write(data)
   }
 
   private func write(_ json: Data) {

@@ -4878,6 +4878,35 @@ extension ArgusProtocol {
     }
   }
 
+  public struct ChatImageChunk: Codable, Sendable {
+    public var data: String
+    public var mediaType: String
+    public var bytes: Int
+    public var offset: Int
+
+    enum CodingKeys: String, CodingKey {
+      case data = "data"
+      case mediaType = "media_type"
+      case bytes = "bytes"
+      case offset = "offset"
+    }
+
+    public init(data: String, mediaType: String, bytes: Int, offset: Int) {
+      self.data = data
+      self.mediaType = mediaType
+      self.bytes = bytes
+      self.offset = offset
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(data, forKey: .data)
+      try c.encode(mediaType, forKey: .mediaType)
+      try c.encode(bytes, forKey: .bytes)
+      try c.encode(offset, forKey: .offset)
+    }
+  }
+
   public struct CheckConclusion: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -7288,6 +7317,23 @@ extension ArgusProtocol {
     }
   }
 
+  public struct ConnectionFeaturesParams: Codable, Sendable {
+    public var features: [String]
+
+    enum CodingKeys: String, CodingKey {
+      case features = "features"
+    }
+
+    public init(features: [String]) {
+      self.features = features
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(features, forKey: .features)
+    }
+  }
+
   public struct ConnectionTypedEventsParams: Codable, Sendable {
     public var on: Bool
 
@@ -7437,6 +7483,31 @@ extension ArgusProtocol {
     }
   }
 
+  public struct ConversationImage: Codable, Sendable {
+    public var data: String?
+    public var mediaType: String
+    public var ref: ImageBlobRef?
+
+    enum CodingKeys: String, CodingKey {
+      case data = "data"
+      case mediaType = "media_type"
+      case ref = "ref"
+    }
+
+    public init(data: String? = nil, mediaType: String, ref: ImageBlobRef? = nil) {
+      self.data = data
+      self.mediaType = mediaType
+      self.ref = ref
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encodeIfPresent(data, forKey: .data)
+      try c.encode(mediaType, forKey: .mediaType)
+      try c.encodeIfPresent(ref, forKey: .ref)
+    }
+  }
+
   public struct ConversationMessageRole: RawRepresentable, Codable, Hashable, Sendable {
     public var rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
@@ -7477,7 +7548,7 @@ extension ArgusProtocol {
     public var dutyRun: ConversationDutyRun?
     public var handoff: ConversationHandoff?
     public var id: String
-    public var images: [ImageAttachment]?
+    public var images: [ConversationImage]?
     public var note: ConversationNote?
     public var quote: ConversationQuote?
     public var role: ConversationMessageRole
@@ -7513,7 +7584,7 @@ extension ArgusProtocol {
       case wake = "wake"
     }
 
-    public init(author: String? = nil, authorUrl: String? = nil, change: ConversationSettingsChange? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ImageAttachment]? = nil, note: ConversationNote? = nil, quote: ConversationQuote? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, teammates: [ConversationTeammateMention]? = nil, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
+    public init(author: String? = nil, authorUrl: String? = nil, change: ConversationSettingsChange? = nil, checkpointId: String? = nil, command: ConversationCommand? = nil, dutyRun: ConversationDutyRun? = nil, handoff: ConversationHandoff? = nil, id: String, images: [ConversationImage]? = nil, note: ConversationNote? = nil, quote: ConversationQuote? = nil, role: ConversationMessageRole, source: ConversationMessageSource? = nil, textBlocks: [String], timestamp: Double, teammates: [ConversationTeammateMention]? = nil, tone: ConversationMessageTone? = nil, toolCalls: [ConversationToolCall], usage: ConversationTokenUsage? = nil, wake: ConversationWake? = nil) {
       self.author = author
       self.authorUrl = authorUrl
       self.change = change
@@ -8046,26 +8117,30 @@ extension ArgusProtocol {
   }
 
   public struct ConversationToolResultBlockImageSource: Codable, Sendable {
-    public var data: String
+    public var data: String?
     public var mediaType: String
+    public var ref: ImageBlobRef?
     public var type: String
 
     enum CodingKeys: String, CodingKey {
       case data = "data"
       case mediaType = "media_type"
+      case ref = "ref"
       case type = "type"
     }
 
-    public init(data: String, mediaType: String, type: String) {
+    public init(data: String? = nil, mediaType: String, ref: ImageBlobRef? = nil, type: String) {
       self.data = data
       self.mediaType = mediaType
+      self.ref = ref
       self.type = type
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
-      try c.encode(data, forKey: .data)
+      try c.encodeIfPresent(data, forKey: .data)
       try c.encode(mediaType, forKey: .mediaType)
+      try c.encodeIfPresent(ref, forKey: .ref)
       try c.encode(type, forKey: .type)
     }
   }
@@ -12589,6 +12664,35 @@ extension ArgusProtocol {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(data, forKey: .data)
       try c.encode(mediaType, forKey: .mediaType)
+    }
+  }
+
+  public struct ImageBlobRef: Codable, Sendable {
+    public var sha256: String
+    public var bytes: Int
+    public var width: Int?
+    public var height: Int?
+
+    enum CodingKeys: String, CodingKey {
+      case sha256 = "sha256"
+      case bytes = "bytes"
+      case width = "width"
+      case height = "height"
+    }
+
+    public init(sha256: String, bytes: Int, width: Int? = nil, height: Int? = nil) {
+      self.sha256 = sha256
+      self.bytes = bytes
+      self.width = width
+      self.height = height
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(sha256, forKey: .sha256)
+      try c.encode(bytes, forKey: .bytes)
+      try c.encodeIfPresent(width, forKey: .width)
+      try c.encodeIfPresent(height, forKey: .height)
     }
   }
 
@@ -19850,21 +19954,37 @@ extension ArgusProtocol {
   public struct RemoteImageRef: Codable, Sendable {
     public var imageId: String
     public var mediaType: String
+    public var sha256: String?
+    public var bytes: Int?
+    public var width: Int?
+    public var height: Int?
 
     enum CodingKeys: String, CodingKey {
       case imageId = "image_id"
       case mediaType = "media_type"
+      case sha256 = "sha256"
+      case bytes = "bytes"
+      case width = "width"
+      case height = "height"
     }
 
-    public init(imageId: String, mediaType: String) {
+    public init(imageId: String, mediaType: String, sha256: String? = nil, bytes: Int? = nil, width: Int? = nil, height: Int? = nil) {
       self.imageId = imageId
       self.mediaType = mediaType
+      self.sha256 = sha256
+      self.bytes = bytes
+      self.width = width
+      self.height = height
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
       try c.encode(imageId, forKey: .imageId)
       try c.encode(mediaType, forKey: .mediaType)
+      try c.encodeIfPresent(sha256, forKey: .sha256)
+      try c.encodeIfPresent(bytes, forKey: .bytes)
+      try c.encodeIfPresent(width, forKey: .width)
+      try c.encodeIfPresent(height, forKey: .height)
     }
   }
 
@@ -23210,27 +23330,43 @@ extension ArgusProtocol {
   }
 
   public struct RemoteToolResultBlockImage: Codable, Sendable {
-    public var type: String
     public var imageId: String
     public var mediaType: String
+    public var sha256: String?
+    public var bytes: Int?
+    public var width: Int?
+    public var height: Int?
+    public var type: String
 
     enum CodingKeys: String, CodingKey {
-      case type = "type"
       case imageId = "image_id"
       case mediaType = "media_type"
+      case sha256 = "sha256"
+      case bytes = "bytes"
+      case width = "width"
+      case height = "height"
+      case type = "type"
     }
 
-    public init(type: String, imageId: String, mediaType: String) {
-      self.type = type
+    public init(imageId: String, mediaType: String, sha256: String? = nil, bytes: Int? = nil, width: Int? = nil, height: Int? = nil, type: String) {
       self.imageId = imageId
       self.mediaType = mediaType
+      self.sha256 = sha256
+      self.bytes = bytes
+      self.width = width
+      self.height = height
+      self.type = type
     }
 
     public func encode(to encoder: Encoder) throws {
       var c = encoder.container(keyedBy: CodingKeys.self)
-      try c.encode(type, forKey: .type)
       try c.encode(imageId, forKey: .imageId)
       try c.encode(mediaType, forKey: .mediaType)
+      try c.encodeIfPresent(sha256, forKey: .sha256)
+      try c.encodeIfPresent(bytes, forKey: .bytes)
+      try c.encodeIfPresent(width, forKey: .width)
+      try c.encodeIfPresent(height, forKey: .height)
+      try c.encode(type, forKey: .type)
     }
   }
 

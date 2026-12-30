@@ -106,6 +106,40 @@ export const ImageAttachment = z.object({
 });
 export type ImageAttachment = z.infer<typeof ImageAttachment>;
 
+/**
+ * An image kept in a project's chat blob store instead of inline: its sha256
+ * names the blob, and `chat_image_get` / `agents.chat_image` serve the bytes.
+ */
+export const ImageBlobRef = z.object({
+  /** Lowercase hex sha256 of the image bytes. */
+  sha256: z.string(),
+  /** Size of the image bytes. */
+  bytes: z.number().int().nonnegative(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+export type ImageBlobRef = z.infer<typeof ImageBlobRef>;
+
+/** An image in a conversation: inline `data` while it's being sent, a `ref` once stored. */
+export const ConversationImage = z.object({
+  /** Base64-encoded image data (no data-URL prefix); absent once stored. */
+  data: z.string().optional(),
+  media_type: z.string(),
+  ref: ImageBlobRef.optional(),
+});
+export type ConversationImage = z.infer<typeof ConversationImage>;
+
+/** Bytes of a stored chat image, sent in pieces so a big screenshot fits a gateway frame. */
+export const ChatImageChunk = z.object({
+  /** Base64 of `bytes[offset, offset + length)`. */
+  data: z.string(),
+  media_type: z.string(),
+  /** Size of the whole image. */
+  bytes: z.number().int().nonnegative(),
+  offset: z.number().int().nonnegative(),
+});
+export type ChatImageChunk = z.infer<typeof ChatImageChunk>;
+
 /** An image attached to a queued message, as the host stores it. */
 export const QueuedImage = ImageAttachment;
 export type QueuedImage = ImageAttachment;

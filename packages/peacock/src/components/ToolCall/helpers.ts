@@ -1,7 +1,17 @@
 import type { BackgroundTaskData } from "../BackgroundTaskStatus/backgroundTask";
 
 export type ToolResultBlockData =
-  | { type: "image"; mediaType: string; imageId?: string; data?: string }
+  | {
+      type: "image";
+      mediaType: string;
+      imageId?: string;
+      data?: string;
+      /** Set when the image is fetched by hash; its size sizes the placeholder. */
+      sha256?: string;
+      bytes?: number;
+      width?: number;
+      height?: number;
+    }
   | { type: "text"; text: string };
 
 export type ToolCallChildData =

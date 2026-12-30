@@ -17,9 +17,16 @@ public struct ImageViewerItem {
     image = data.flatMap(PlatformImage.init(data:))
   }
 
+  public init(imageId: String, image cached: ChatImageCache.Image?) {
+    self.imageId = imageId
+    data = cached?.data
+    mediaType = cached?.mediaType ?? "image/png"
+    image = data.flatMap(PlatformImage.init(data:))
+  }
+
   @MainActor
   public init(store: HostStore, agentKey: String, imageId: String) {
-    self.init(imageId: imageId, dataURI: store.cachedImage(agentId: agentKey, imageId: imageId))
+    self.init(imageId: imageId, image: store.cachedImage(agentId: agentKey, imageId: imageId))
   }
 
   /// A name to save or share it under; ids carry `:` and `/`.

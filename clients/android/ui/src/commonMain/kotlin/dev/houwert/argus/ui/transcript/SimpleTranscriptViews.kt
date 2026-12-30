@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.houwert.argus.core.images.ChatImageRef
 import dev.houwert.argus.core.stores.respond
 import dev.houwert.argus.core.transcript.SimpleTranscript
 import dev.houwert.argus.kit.util.PendingForm
@@ -64,8 +65,8 @@ fun SimpleStepsRow(working: Boolean, labels: List<String>, modifier: Modifier = 
 
 /** The agent's own look at the result, large enough to see; a tap opens it full size. */
 @Composable
-fun SimpleScreenshot(imageId: String, modifier: Modifier = Modifier) {
-  TranscriptImage(imageId, modifier, maxHeight = 320.dp)
+fun SimpleScreenshot(image: ChatImageRef, modifier: Modifier = Modifier) {
+  TranscriptImage(image, modifier, maxHeight = 320.dp)
 }
 
 /** A decision in plain words: questions, plans and secrets keep their forms; anything else asks to go ahead. */

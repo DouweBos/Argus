@@ -121,6 +121,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "agents.mcp_server": agent(),
   "agents.transcript": agent(),
   "agents.image": agent(),
+  // A guest names its agent; the host serves only images that agent's chat shows.
+  "agents.chat_image": agent(),
   "agents.capabilities": agent(),
   "agents.send": agent(),
   "agents.interrupt": agent(),

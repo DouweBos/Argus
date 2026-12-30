@@ -1,5 +1,6 @@
 package dev.houwert.argus.core.transcript
 
+import dev.houwert.argus.core.images.ChatImageRef
 import dev.houwert.argus.kit.protocol.generated.RemoteMessage
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageRole
 import dev.houwert.argus.kit.protocol.generated.RemoteToolCall
@@ -35,7 +36,8 @@ object SimpleTranscript {
     data class Steps(override val id: String, val working: Boolean, val labels: List<String>) : Item
 
     /** The last image the agent looked at in the turn, usually its own screenshot of the result. */
-    data class Image(val imageId: String) : Item {
+    data class Image(val ref: ChatImageRef) : Item {
+      val imageId: String get() = ref.imageId
       override val id: String get() = "image-$imageId"
     }
 
@@ -125,11 +127,11 @@ object SimpleTranscript {
     null -> "take the next step"
   }
 
-  private fun lastImage(calls: List<RemoteToolCall>): String? {
-    var found: String? = null
+  private fun lastImage(calls: List<RemoteToolCall>): ChatImageRef? {
+    var found: ChatImageRef? = null
     for (call in calls) {
       if (call.name != "Read") continue
-      for (block in call.resultBlocks) if (block is RemoteToolResultBlock.Image) found = block.value.imageId
+      for (block in call.resultBlocks) if (block is RemoteToolResultBlock.Image) found = ChatImageRef.of(block.value)
     }
     return found
   }

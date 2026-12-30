@@ -47,6 +47,7 @@ import {
 } from "./terminals";
 import { receiveHuddleChat, receiveHuddleState } from "./huddle";
 import { resetAgentExtras, useAgentExtrasStore } from "./agentExtras";
+import { resetChatImages } from "./chatImages";
 import { resetChats, resyncStoppedChats } from "./chats";
 import {
   receiveClaudeAccounts,
@@ -183,6 +184,7 @@ export function resetHostStores(): void {
   resetAgents();
   resetAgentExtras();
   resetChats();
+  resetChatImages();
   resetStart();
   resetTranscripts();
   resetDrafts();

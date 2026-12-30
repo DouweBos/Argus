@@ -48,6 +48,12 @@ sealed interface DesktopTelemetryEvent {
     )
   }
 
+  /** A chat image couldn't be fetched for a reason the host can't see: [reason] is `timeout`, `connection` or `decode`. */
+  data class ImageFetchFailed(val reason: String, val retry: Boolean, val sizeBucket: String) : DesktopTelemetryEvent {
+    override val name = "desktop_image_fetch_failed"
+    override val properties get() = mapOf("reason" to reason, "retry" to retry, "size_bucket" to sizeBucket)
+  }
+
   // Navigation
 
   /** A screen came up; [screen] is its route pattern, never its ids. */
