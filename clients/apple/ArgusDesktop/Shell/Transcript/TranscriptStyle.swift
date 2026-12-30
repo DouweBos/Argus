@@ -71,12 +71,13 @@ enum TranscriptStyle {
   }
 
   static func paragraph(
-    spacing: CGFloat = 8, indent: CGFloat = 0, tabStops: [CGFloat] = [], lineHeight: CGFloat = 1.2
+    spacing: CGFloat = 8, indent: CGFloat = 0, tabStops: [CGFloat] = [], lineHeight: CGFloat = 1.2,
+    firstLineIndent: CGFloat = 0
   ) -> NSParagraphStyle {
     let style = NSMutableParagraphStyle()
     style.paragraphSpacing = spacing
     style.headIndent = indent
-    style.firstLineHeadIndent = tabStops.isEmpty ? indent : 0
+    style.firstLineHeadIndent = tabStops.isEmpty ? indent : firstLineIndent
     // Prose gets room between lines; tool output stays dense.
     style.lineHeightMultiple = lineHeight
     if !tabStops.isEmpty {

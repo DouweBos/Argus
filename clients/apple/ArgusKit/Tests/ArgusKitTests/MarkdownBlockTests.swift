@@ -100,8 +100,8 @@ struct MarkdownBlockTests {
   func lists() {
     let blocks = MarkdownBlock.parse("- one\n- two\n\n1. first\n2. second")
     #expect(blocks.count == 2)
-    guard case .list(let bullets, false, _) = blocks[0],
-      case .list(let numbered, true, _) = blocks[1]
+    guard case .list(let bullets, false, _, _) = blocks[0],
+      case .list(let numbered, true, _, _) = blocks[1]
     else {
       Issue.record("expected an unordered then an ordered list, got \(blocks)")
       return
@@ -144,12 +144,59 @@ struct MarkdownBlockTests {
       All done.
       """)
     #expect(blocks.count == 2)
-    guard case .list(let items, let ordered, _) = blocks[0] else {
+    guard case .list(let items, let ordered, _, _) = blocks[0] else {
       Issue.record("expected a list, got \(blocks)")
       return
     }
     #expect(ordered)
     #expect(items == ["**First** thing.\nIt continues here.", "Second thing.", "Third thing."])
     #expect(blocks[1] == .paragraph("All done."))
+  }
+
+  @Test("a table indented under a list item renders as a table after the list")
+  func tableUnderListItem() {
+    let blocks = MarkdownBlock.parse(
+      """
+      - **Junction pieces:** on Aeolia today:
+
+        | Type | Count |
+        |---|---|
+        | T-junction | 6 |
+      - **New models:** kerb stones.
+      """)
+    #expect(
+      blocks == [
+        .list(items: ["**Junction pieces:** on Aeolia today:"], ordered: false),
+        .table(columns: ["Type", "Count"], rows: [["T-junction", "6"]]),
+        .list(items: ["**New models:** kerb stones."], ordered: false),
+      ])
+  }
+
+  @Test("indented items nest under their parent and keep their own numbers")
+  func nestedList() {
+    let blocks = MarkdownBlock.parse(
+      """
+      1. Materials island-wide:
+         - grass
+           - verges
+         - walls
+      2. Then the climbs:
+         1. Alpe
+         2. Col
+      3. Done.
+      """)
+    #expect(
+      blocks == [
+        .list(
+          items: ["Materials island-wide:", "grass", "verges", "walls", "Then the climbs:", "Alpe", "Col", "Done."],
+          ordered: true,
+          levels: [
+            .init(depth: 0), .init(depth: 1), .init(depth: 2), .init(depth: 1),
+            .init(depth: 0), .init(depth: 1, marker: "1."), .init(depth: 1, marker: "2."), .init(depth: 0),
+          ])
+      ])
+    guard case .list(let items, let ordered, let start, let levels) = blocks[0] else { return }
+    let markers = MarkdownBlock.listMarkers(count: items.count, ordered: ordered, start: start, levels: levels)
+    #expect(markers.map(\.marker) == ["1.", "◦", "▪", "◦", "2.", "1.", "2.", "3."])
   }
 }

@@ -112,4 +112,48 @@ class MarkdownBlockTest {
       blocks,
     )
   }
+
+  @Test fun aTableIndentedUnderAListItemRendersAsATableAfterTheList() {
+    val blocks = MarkdownBlock.parse(
+      """
+      - **Junction pieces:** on Aeolia today:
+
+        | Type | Count |
+        |---|---|
+        | T-junction | 6 |
+      - **New models:** kerb stones.
+      """.trimIndent(),
+    )
+    assertEquals(
+      listOf(
+        MarkdownBlock.ListBlock(listOf("**Junction pieces:** on Aeolia today:"), ordered = false),
+        MarkdownBlock.Table(listOf("Type", "Count"), listOf(listOf("T-junction", "6"))),
+        MarkdownBlock.ListBlock(listOf("**New models:** kerb stones."), ordered = false),
+      ),
+      blocks,
+    )
+  }
+
+  @Test fun indentedItemsNestUnderTheirParentAndKeepTheirOwnNumbers() {
+    val blocks = MarkdownBlock.parse(
+      """
+      1. Materials island-wide:
+         - grass
+           - verges
+         - walls
+      2. Then the climbs:
+         1. Alpe
+         2. Col
+      3. Done.
+      """.trimIndent(),
+    )
+    val L = MarkdownBlock::ListLevel
+    val expected = MarkdownBlock.ListBlock(
+      listOf("Materials island-wide:", "grass", "verges", "walls", "Then the climbs:", "Alpe", "Col", "Done."),
+      ordered = true,
+      levels = listOf(L(0, null), L(1, null), L(2, null), L(1, null), L(0, null), L(1, "1."), L(1, "2."), L(0, null)),
+    )
+    assertEquals(listOf<MarkdownBlock>(expected), blocks)
+    assertEquals(listOf("1.", "◦", "▪", "◦", "2.", "1.", "2.", "3."), expected.markers().map { it.second })
+  }
 }

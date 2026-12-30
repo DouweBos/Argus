@@ -75,7 +75,9 @@ public struct MarkdownView: View {
         inline(text).font(.scaled(size: baseSize))
       }
       .fixedSize(horizontal: false, vertical: true)
-    case .list(let items, let ordered, let start):
+    case .list(let items, let ordered, let start, let levels):
+      let markers = MarkdownBlock.listMarkers(
+        count: items.count, ordered: ordered, start: start, levels: levels)
       VStack(alignment: .leading, spacing: 4) {
         ForEach(Array(items.enumerated()), id: \.offset) { index, item in
           HStack(alignment: .top, spacing: 6) {
@@ -86,12 +88,13 @@ public struct MarkdownView: View {
                 .accessibilityLabel(task.checked ? "Done" : "To do")
               inline(task.text).font(.scaled(size: baseSize))
             } else {
-              Text(ordered ? "\(start + index)." : "•")
+              Text(markers[index].marker)
                 .font(.scaled(size: baseSize))
                 .foregroundStyle(theme.textMuted)
               inline(item).font(.scaled(size: baseSize))
             }
           }
+          .padding(.leading, CGFloat(markers[index].depth) * 16)
           // Wraps rather than truncating when a lazy stack offers it one line's height.
           .fixedSize(horizontal: false, vertical: true)
         }

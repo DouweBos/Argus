@@ -128,5 +128,6 @@ Most of the app predates these specs. Close that gap continuously:
 - [Stalled chat card](components/stalled-chat-card.md) — the card above a chat stalled on a usage limit or a signed-out account: continue on another account or runner, or sign in again
 - [Stopped agent notice](components/stopped-agent-notice.md) — the card above a stopped agent's composer: why it stopped, and Resume or Start New Agent
 - [Composer code formatting](components/composer-code-formatting.md) — backtick code in the message box drawn monospaced as you type
+- [Markdown blocks](components/markdown-blocks.md) — how agent markdown splits into lists, nested items, tables and other blocks in the native apps
 - [Run report](components/run-report.md) — what an automation run reported: its blocks or markdown, selectable for copying
 - [Mention picker](components/mention-picker.md) — the composer's `@` menu: files and folders to mention, searched or browsed

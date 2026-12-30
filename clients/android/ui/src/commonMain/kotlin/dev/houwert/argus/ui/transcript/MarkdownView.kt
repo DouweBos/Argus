@@ -105,10 +105,12 @@ fun MarkdownView(
             Box(Modifier.width(3.dp).fillMaxHeight().background(theme.borderStrong))
             PillText(inline(block.text), color = theme.text, style = argusFont(baseSize))
           }
-        is MarkdownBlock.ListBlock ->
+        is MarkdownBlock.ListBlock -> {
+          val markers = block.markers()
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             block.items.forEachIndexed { index, item ->
-              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              val (depth, marker) = markers[index]
+              Row(Modifier.padding(start = (depth * 16).dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val task = MarkdownTask.split(item)
                 if (task != null) {
                   Icon(
@@ -117,12 +119,13 @@ fun MarkdownView(
                   )
                   PillText(inline(task.text), color = theme.text, style = argusFont(baseSize))
                 } else {
-                  Text(if (block.ordered) "${block.start + index}." else "•", color = theme.textMuted, style = argusFont(baseSize))
+                  Text(marker, color = theme.textMuted, style = argusFont(baseSize))
                   PillText(inline(item), color = theme.text, style = argusFont(baseSize))
                 }
               }
             }
           }
+        }
         is MarkdownBlock.Table -> MarkdownTable(block.columns, block.rows, inline)
         MarkdownBlock.Rule -> Box(Modifier.fillMaxWidth().height(1.dp).background(theme.border))
       }

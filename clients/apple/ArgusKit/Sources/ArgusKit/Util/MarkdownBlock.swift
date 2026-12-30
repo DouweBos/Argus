@@ -9,9 +9,36 @@ public enum MarkdownBlock: Equatable, Sendable {
   case code(language: String?, body: String)
   case quote(String)
   /// `start` is the first item's own number: agents refer back to it, so it's never renumbered from 1.
-  case list(items: [String], ordered: Bool, start: Int = 1)
+  /// `levels` runs parallel to `items` and is empty when nothing is nested.
+  case list(items: [String], ordered: Bool, start: Int = 1, levels: [ListLevel] = [])
   case table(columns: [String], rows: [[String]])
   case rule
+
+  /// A list item's nesting. A nested numbered item keeps its own number as `marker`.
+  public struct ListLevel: Equatable, Sendable {
+    public let depth: Int
+    public let marker: String?
+
+    public init(depth: Int, marker: String? = nil) {
+      self.depth = depth
+      self.marker = marker
+    }
+  }
+
+  /// Each item's depth and the marker to draw: top-level items count from `start`, nested ones use their own.
+  public static func listMarkers(
+    count: Int, ordered: Bool, start: Int, levels: [ListLevel]
+  ) -> [(depth: Int, marker: String)] {
+    var topIndex = 0
+    return (0..<count).map { index in
+      let level = levels.indices.contains(index) ? levels[index] : ListLevel(depth: 0)
+      guard level.depth == 0 else {
+        return (level.depth, level.marker ?? (level.depth == 1 ? "◦" : "▪"))
+      }
+      defer { topIndex += 1 }
+      return (0, ordered ? "\(start + topIndex)." : "•")
+    }
+  }
 
   /// `|---|:--:|` and friends — the row that turns pipes into a table.
   public static func isTableSeparator(_ line: String) -> Bool {
@@ -37,6 +64,9 @@ public enum MarkdownBlock: Equatable, Sendable {
     var listItems: [String] = []
     var listOrdered = false
     var listStart = 1
+    var listLevels: [ListLevel] = []
+    /// The indent column of the open item at each depth.
+    var listIndents: [Int] = []
     var quote: [String] = []
 
     func flushParagraph() {
@@ -46,8 +76,12 @@ public enum MarkdownBlock: Equatable, Sendable {
     }
     func flushList() {
       guard !listItems.isEmpty else { return }
-      blocks.append(.list(items: listItems, ordered: listOrdered, start: listStart))
+      let nested = listLevels.contains { $0.depth > 0 }
+      blocks.append(
+        .list(items: listItems, ordered: listOrdered, start: listStart, levels: nested ? listLevels : []))
       listItems = []
+      listLevels = []
+      listIndents = []
       listStart = 1
     }
     func flushQuote() {
@@ -75,8 +109,31 @@ public enum MarkdownBlock: Equatable, Sendable {
           blankInList = true
           continue
         }
+        // Items hold text only, so a table under one ends the list and renders as its own block.
+        let opensTable =
+          line.trimmingCharacters(in: .whitespaces).hasPrefix("|")
+          && lines.first.map(MarkdownBlock.isTableSeparator) == true
+        let column = line.prefix { $0 == " " || $0 == "\t" }
+          .reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+        // An item indented past the top level's is a sub-item.
+        if let base = listIndents.first, column >= base + 2,
+          let match = line.firstMatch(of: /^\s*([-*+]|(\d+)[.)])\s+(.*)$/)
+        {
+          if column > listIndents.last ?? base {
+            listIndents.append(column)
+          } else {
+            while listIndents.count > 2, let last = listIndents.last, last > column {
+              listIndents.removeLast()
+            }
+          }
+          let number = match.2.map { "\($0)." }
+          listItems.append(String(match.3))
+          listLevels.append(ListLevel(depth: listIndents.count - 1, marker: number))
+          blankInList = false
+          continue
+        }
         // An indented line under an item is that item's continuation.
-        if indented, line.firstMatch(of: /^\s*([-*+]|\d+[.)])\s+/) == nil {
+        if indented, !opensTable, line.firstMatch(of: /^\s*([-*+]|\d+[.)])\s+/) == nil {
           let text = line.trimmingCharacters(in: .whitespaces)
           listItems[listItems.count - 1] += (blankInList ? "\n\n" : "\n") + text
           blankInList = false
@@ -84,7 +141,7 @@ public enum MarkdownBlock: Equatable, Sendable {
         }
         let isItem = line.trimmingCharacters(in: .whitespaces)
           .firstMatch(of: /^([-*+]|\d+[.)])\s+/) != nil
-        if blankInList, !isItem { flushList() }
+        if blankInList || opensTable, !isItem { flushList() }
         blankInList = false
       }
 
@@ -151,6 +208,8 @@ public enum MarkdownBlock: Equatable, Sendable {
         if !listItems.isEmpty && listOrdered { flushList() }
         listOrdered = false
         listItems.append(String(match.1))
+        listLevels.append(ListLevel(depth: 0))
+        listIndents = [line.prefix { $0 == " " }.count]
         continue
       }
       if let match = trimmed.firstMatch(of: /^(\d+)[.)]\s+(.*)$/) {
@@ -160,6 +219,8 @@ public enum MarkdownBlock: Equatable, Sendable {
         if listItems.isEmpty { listStart = Int(match.1) ?? 1 }
         listOrdered = true
         listItems.append(String(match.2))
+        listLevels.append(ListLevel(depth: 0))
+        listIndents = [line.prefix { $0 == " " }.count]
         continue
       }
 

@@ -60,15 +60,18 @@ fun LinearMarkdown(text: String, onLink: (String) -> Unit, modifier: Modifier = 
                 is LinearMediaLink.Segment.Media -> LinearMediaEmbed(segment.media, onOpen = { onLink(segment.media.url) })
               }
             }
-          is MarkdownBlock.ListBlock ->
+          is MarkdownBlock.ListBlock -> {
+            val markers = block.markers()
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
               block.items.forEachIndexed { index, item ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                  Text(if (block.ordered) "${block.start + index}." else "•", color = theme.textMuted, style = argusFont(baseSize))
+                val (depth, marker) = markers[index]
+                Row(Modifier.padding(start = (depth * 16).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  Text(marker, color = theme.textMuted, style = argusFont(baseSize))
                   Text(inline(item), color = theme.text, style = argusFont(baseSize))
                 }
               }
             }
+          }
           is MarkdownBlock.Quote ->
             Row(Modifier.height(IntrinsicSize.Min)) {
               Box(Modifier.width(3.dp).fillMaxHeight().background(theme.border))

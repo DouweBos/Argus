@@ -143,14 +143,18 @@ enum TranscriptMarkdown {
         [.transcriptBlock: TranscriptBlock.quote.rawValue, .foregroundColor: TranscriptStyle.secondary],
         range: NSRange(location: 0, length: out.length))
       return out
-    case .list(let items, let ordered, let start):
+    case .list(let items, let ordered, let start, let levels):
       let out = NSMutableAttributedString()
+      let markers = MarkdownBlock.listMarkers(
+        count: items.count, ordered: ordered, start: start, levels: levels)
       // A marker wider than its tab stop ("22.") overflows the tab and loses the item's text.
-      let widest = ordered ? "\(start + items.count - 1)." : "•"
-      let column = max(18, ceil((widest as NSString).size(withAttributes: [.font: TranscriptStyle.body]).width) + 6)
+      let widest = markers.map { ($0.marker as NSString).size(withAttributes: [.font: TranscriptStyle.body]).width }
+        .max() ?? 0
+      let column = max(18, ceil(widest) + 6)
       for (index, item) in items.enumerated() {
         if index > 0 { out.append(NSAttributedString(string: "\n")) }
-        let marker = ordered ? "\(start + index)." : "•"
+        let (depth, marker) = markers[index]
+        let nest = CGFloat(depth) * 16
         let line = NSMutableAttributedString(
           string: "\(marker)\t",
           attributes: [.font: TranscriptStyle.body, .foregroundColor: TranscriptStyle.secondary])
@@ -158,7 +162,8 @@ enum TranscriptMarkdown {
         line.addAttribute(
           .paragraphStyle,
           value: TranscriptStyle.paragraph(
-            spacing: index == items.count - 1 ? 6 : 2, indent: column, tabStops: [column]),
+            spacing: index == items.count - 1 ? 6 : 2, indent: nest + column, tabStops: [nest + column],
+            firstLineIndent: nest),
           range: NSRange(location: 0, length: line.length))
         out.append(line)
       }
