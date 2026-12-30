@@ -867,6 +867,35 @@ A change that spans repositories gets one session, not one per repo:
 `create_session` with `linked_projects`, or `link_session_project` on an
 existing session, makes it a [cross-project session](#cross-project-sessions).
 
+### Callbacks from child agents
+
+An orchestrator doesn't have to block in `wait_for_agent`. Pass
+`notify_parent: true` to `spawn_agent`, `create_session` (with a `prompt`) or
+`spawn_agents_batch` (per entry, or once for the whole batch), and Argus posts
+a short note in the orchestrator's chat each time that child stops: its turn
+ended, it is waiting on a permission, question, secret or plan approval, it
+errored, or it exited. The note names the child with a link, says why it
+stopped and where its branch stands (commits ahead of and behind its base,
+uncommitted changes), and points at `get_agent_result` and
+`read_agent_transcript`. It never quotes the child's output.
+
+- It is off by default, so an agent that hands off an unrelated fix isn't
+  called back about it.
+- A child calls back once per stop until the orchestrator passes
+  `notify_parent: false` to `send_agent_message`. `notify_parent: true` there
+  arms a child that wasn't; leaving it out keeps what the child had.
+- Argus waits until the child has stayed stopped for about 5 seconds, and
+  children that stop within that window share one note. An idle orchestrator
+  starts a turn on it; a busy one gets it when its turn ends.
+- No note while the orchestrator is waiting on that child, once it has read
+  the child since it stopped, or when the orchestrator no longer runs. It is
+  never resumed for a note.
+- The arming survives an Argus restart: a child that stopped while Argus was
+  closed calls back once its orchestrator is back.
+
+The note shows in the orchestrator's chat on every app with an
+**Argus · Child agents** badge.
+
 ### Setting a session's status
 
 An agent can call `set_session_status` to say where its session's work

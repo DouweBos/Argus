@@ -42,3 +42,10 @@ export const modelArg = z
   .describe(
     "Optional model id override for this agent (runner-specific shape). When omitted the cascade falls through to the session, project, and app defaults — set this only when delegating a child to a different model than its parent. The session's runner is fixed at session creation and is *not* overridable here.",
   );
+
+export const notifyParentArg = z
+  .boolean()
+  .optional()
+  .describe(
+    "Call me back: Argus posts a short note in your chat each time this agent stops (its turn ends with nothing queued, it waits on a permission, question, secret or plan approval, it errors or exits), naming it, why it stopped and its git state, so you don't have to block in `wait_for_agent`. Once per stop, until you pass `notify_parent: false` to `send_agent_message`. Stops within ~5 s share one note; a note waits for your current turn to end. Skipped while you wait on that agent, after you read it with `get_agent_result` / `read_agent_transcript`, or once you have stopped. Default false: leave it off for unrelated work you hand off, like a bug fix in its own session.",
+  );

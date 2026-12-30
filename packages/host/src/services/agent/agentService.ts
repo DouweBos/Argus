@@ -1393,6 +1393,8 @@ export async function reattachAgentSession(opts: {
       status: meta.status,
       onRegistered: (registered) => {
         registered.resumeRef = meta.resumeRef;
+        registered.notifyParent = meta.notifyParent;
+        registered.parentCallbackDone = meta.parentCallbackDone;
         registered.resumed = Boolean(meta.resumeRef);
         registered.emitsSessionState = isClaudeBased(runner);
         registered.inflightPrompts = meta.status === "idle" ? 0 : 1;
@@ -2297,6 +2299,7 @@ function writeMessage(
 export interface McpSystemMessagePayload {
   tool:
     | "create_session"
+    | "parent_callback"
     | "send_agent_message"
     | "spawn_agent"
     | "spawn_agents_batch";

@@ -2873,10 +2873,11 @@ value class ConversationMessageSourceTool(val rawValue: String) {
 
   companion object {
     val createSession = ConversationMessageSourceTool("create_session")
+    val parentCallback = ConversationMessageSourceTool("parent_callback")
     val sendAgentMessage = ConversationMessageSourceTool("send_agent_message")
     val spawnAgent = ConversationMessageSourceTool("spawn_agent")
     val spawnAgentsBatch = ConversationMessageSourceTool("spawn_agents_batch")
-    val entries: List<ConversationMessageSourceTool> = listOf(createSession, sendAgentMessage, spawnAgent, spawnAgentsBatch)
+    val entries: List<ConversationMessageSourceTool> = listOf(createSession, parentCallback, sendAgentMessage, spawnAgent, spawnAgentsBatch)
   }
 }
 

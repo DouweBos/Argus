@@ -41,6 +41,11 @@ import {
   ensureWebBrowserForAgent,
   emitMcpSystemMessage,
 } from "../agent/claude";
+import {
+  armParentCallback,
+  parentRead,
+  parentWaiting,
+} from "../agent/parentCallbacks";
 import { sessionDiffRange } from "../agent/turns";
 import { forgetAutomationSession } from "../automation/ownedSessions";
 import { conductorEnvFor } from "../deviceHosts/android";
@@ -114,6 +119,7 @@ import {
 import {
   devicesArg,
   modelArg,
+  notifyParentArg,
   permissionModeArg,
   sessionProjectPathArg,
   toolsArg,
@@ -333,6 +339,8 @@ async function spawnAgentInSession(
     devices?: string[];
     /** Tools off for this agent only, on top of the app and project masks. */
     tools?: { disabled?: ToolId[] };
+    /** The parent hears each time the agent stops (`notify_parent`). */
+    notifyParent?: boolean;
     sourceTool: "create_session" | "spawn_agent" | "spawn_agents_batch";
   },
 ): Promise<{
@@ -369,6 +377,10 @@ async function spawnAgentInSession(
     true,
     profile,
   );
+
+  if (opts.notifyParent && agentInfo.parent_agent_id) {
+    armParentCallback(agentInfo.agent_id, true);
+  }
 
   emitHostEvent("agent:started", {
     agent_id: agentInfo.agent_id,
@@ -516,6 +528,7 @@ const spawnAgentShape = {
     ),
   devices: devicesArg,
   tools: toolsArg,
+  notify_parent: notifyParentArg,
   parent_agent_id: z
     .string()
     .optional()
@@ -762,6 +775,7 @@ export function createMcpServer(
       linked_projects: linkedProjectsArg,
       devices: devicesArg,
       tools: toolsArg,
+      notify_parent: notifyParentArg,
       parent_agent_id: z
         .string()
         .optional()
@@ -786,6 +800,7 @@ export function createMcpServer(
       platforms,
       devices,
       tools,
+      notify_parent,
       parent_agent_id,
       attachments,
       linked_projects,
@@ -894,6 +909,7 @@ export function createMcpServer(
             platforms,
             devices,
             tools,
+            notifyParent: notify_parent,
             parentAgentId: parent_agent_id ?? callerAgentId ?? undefined,
             sourceTool: "create_session",
           });
@@ -1012,6 +1028,7 @@ export function createMcpServer(
       platforms,
       devices,
       tools,
+      notify_parent,
       parent_agent_id,
       attachments,
     } = args;
@@ -1102,6 +1119,7 @@ export function createMcpServer(
         platforms,
         devices,
         tools,
+        notifyParent: notify_parent,
         parentAgentId: parent_agent_id ?? callerAgentId ?? undefined,
         resumeSessionId: past?.sessionId,
         runnerId: past?.runnerId,
@@ -1191,6 +1209,7 @@ export function createMcpServer(
               .describe("Runtime platforms this agent targets"),
             devices: devicesArg,
             tools: toolsArg,
+            notify_parent: notifyParentArg,
             model: z
               .string()
               .optional()
@@ -1222,6 +1241,9 @@ export function createMcpServer(
         .string()
         .optional()
         .describe("Branch to fork all sessions from. Defaults to HEAD."),
+      notify_parent: notifyParentArg.describe(
+        "Default `notify_parent` for every entry that doesn't set its own. See spawn_agent.",
+      ),
     },
     async ({
       project_path,
@@ -1229,6 +1251,7 @@ export function createMcpServer(
       permission_mode,
       parent_agent_id,
       base_branch,
+      notify_parent,
     }) => {
       // Resolve each agent's project_path up-front: prefer the per-agent
       // override, fall back to the top-level default. Callers passing only
@@ -1356,6 +1379,7 @@ export function createMcpServer(
             platforms: spec.platforms,
             devices: spec.devices,
             tools: spec.tools,
+            notifyParent: spec.notify_parent ?? notify_parent,
             parentAgentId: parent_agent_id ?? callerAgentId ?? undefined,
             sourceTool: "spawn_agents_batch",
           });
@@ -1650,6 +1674,7 @@ export function createMcpServer(
       }
 
       const ws = appState.sessions.get(session.sessionId);
+      parentRead(callerAgentId, agent_id);
 
       return {
         content: [
@@ -1701,11 +1726,14 @@ export function createMcpServer(
         };
       }
 
+      const release = parentWaiting(callerAgentId, [agent_id]);
       try {
         const { status, result } = await waitForAgent(
           agent_id,
           timeout_seconds ? timeout_seconds * 1000 : undefined,
         );
+        release();
+        parentRead(callerAgentId, agent_id);
 
         const session = appState.agents.get(agent_id);
         const ws = session
@@ -1735,6 +1763,8 @@ export function createMcpServer(
           content: [{ type: "text" as const, text: String(e) }],
           isError: true,
         };
+      } finally {
+        release();
       }
     },
   });
@@ -1762,11 +1792,14 @@ export function createMcpServer(
     progress: ({ agent_ids }) =>
       `waiting for any of ${agent_ids.length} agents`,
     run: async ({ agent_ids, timeout_seconds }) => {
+      const release = parentWaiting(callerAgentId, agent_ids);
       try {
         const { agentId, status, result } = await waitForAnyAgent(
           agent_ids,
           timeout_seconds ? timeout_seconds * 1000 : undefined,
         );
+        release();
+        parentRead(callerAgentId, agentId);
 
         const session = appState.agents.get(agentId);
         const ws = session
@@ -1805,8 +1838,10 @@ export function createMcpServer(
     message: string;
     attachments?: z.infer<typeof mcpAttachmentSchema>[];
     parent_agent_id?: string;
+    notify_parent?: boolean;
   }) => {
-    const { agent_id, message, attachments, parent_agent_id } = args;
+    const { agent_id, message, attachments, parent_agent_id, notify_parent } =
+      args;
     let images;
     try {
       images = resolveAttachments(attachments);
@@ -1818,6 +1853,7 @@ export function createMcpServer(
     }
 
     sendAgentMessage(agent_id, message, images);
+    armParentCallback(agent_id, notify_parent);
 
     emitMcpSystemMessage(agent_id, {
       tool: "send_agent_message",
@@ -1858,6 +1894,12 @@ export function createMcpServer(
         .describe(
           "Optional override for the sender agent id, shown in the recipient's UI. Defaults to the calling agent automatically.",
         ),
+      notify_parent: z
+        .boolean()
+        .optional()
+        .describe(
+          "`true` arms the callback for the agent's next stop and every one after (see spawn_agent's `notify_parent`); `false` disarms it. Leave it out to keep what the agent had. The note goes to the agent that started it.",
+        ),
     },
     (args) => sendAgentMessageTool(args),
   );
@@ -1873,6 +1915,13 @@ export function createMcpServer(
       agent_id: z.string().describe("The agent ID returned by spawn_agent"),
     },
     async ({ agent_id }) => {
+      // The parent knows it stopped this one; no note about it.
+      if (
+        callerAgentId &&
+        appState.agents.get(agent_id)?.parentAgentId === callerAgentId
+      ) {
+        armParentCallback(agent_id, false);
+      }
       try {
         await stopAgent(agent_id);
 
@@ -3209,7 +3258,7 @@ export function createMcpServer(
   registerAutomationTools(server, callerAgentId);
   registerAssistantTools(server, callerAgentId);
   registerPastAgentTools(server);
-  registerTranscriptTools(server);
+  registerTranscriptTools(server, callerAgentId);
   registerSecretTools(server, callerAgentId);
   registerPrWatchTools(server, callerAgentId, resolveSession);
   registerSessionStatusTools(server, callerAgentId, resolveSession);

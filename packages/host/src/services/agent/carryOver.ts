@@ -27,6 +27,8 @@ export type CarriedState = Pick<
   | "lastToolName"
   | "lastToolUseAt"
   | "mcpServers"
+  | "notifyParent"
+  | "parentCallbackDone"
   | "pendingNote"
   | "pendingSeed"
   | "platformsOverride"
@@ -66,6 +68,8 @@ export function carryOver(
     pendingSeed: previous?.pendingSeed,
     pendingNote: previous?.pendingNote,
     mcpServers: previous?.mcpServers,
+    notifyParent: previous?.notifyParent,
+    parentCallbackDone: previous?.parentCallbackDone,
     // The same arrays, not copies: a waiter takes itself out of the one it joined.
     exitWaiters: previous?.exitWaiters ?? [],
     turnWaiters: previous?.turnWaiters ?? [],

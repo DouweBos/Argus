@@ -7573,6 +7573,7 @@ extension ArgusProtocol {
     }
 
     public static let createSession = ConversationMessageSourceTool(rawValue: "create_session")
+    public static let parentCallback = ConversationMessageSourceTool(rawValue: "parent_callback")
     public static let sendAgentMessage = ConversationMessageSourceTool(rawValue: "send_agent_message")
     public static let spawnAgent = ConversationMessageSourceTool(rawValue: "spawn_agent")
     public static let spawnAgentsBatch = ConversationMessageSourceTool(rawValue: "spawn_agents_batch")

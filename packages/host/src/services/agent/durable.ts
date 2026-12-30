@@ -18,6 +18,9 @@ export interface DurableAgentMeta {
   sessionId: string;
   repoRoot: string;
   parentAgentId: string | null;
+  /** Survives a restart: the parent still hears when this agent stops. */
+  notifyParent?: boolean;
+  parentCallbackDone?: boolean;
   model: string | null;
   permissionMode: string | null;
   accountId: string | null;
@@ -48,6 +51,8 @@ export function durableMetaOf(agent: AgentSession): DurableAgentMeta | null {
     sessionId: agent.sessionId,
     repoRoot: session.repo_root,
     parentAgentId: agent.parentAgentId,
+    notifyParent: agent.notifyParent,
+    parentCallbackDone: agent.parentCallbackDone,
     model: agent.model,
     permissionMode: agent.permissionMode ?? null,
     accountId: agent.accountId ?? null,

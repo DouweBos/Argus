@@ -245,9 +245,10 @@ export interface SystemMessageSource {
   parentAgentId?: string;
   /** Human-readable label for the originating agent (session display name). */
   parentLabel?: string;
-  /** MCP tool that injected the message. */
+  /** MCP tool that injected the message; `parent_callback` is Argus telling an orchestrator its children stopped. */
   tool:
     | "create_session"
+    | "parent_callback"
     | "send_agent_message"
     | "spawn_agent"
     | "spawn_agents_batch";

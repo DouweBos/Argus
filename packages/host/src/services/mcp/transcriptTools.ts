@@ -7,6 +7,7 @@ import { readConversation } from "@argus/conversation/live";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { appState } from "../../state";
+import { parentRead } from "../agent/parentCallbacks";
 import {
   listSubagents,
   readSubagent,
@@ -79,7 +80,10 @@ function json(value: unknown, isError = false) {
   };
 }
 
-export function registerTranscriptTools(server: McpServer): void {
+export function registerTranscriptTools(
+  server: McpServer,
+  callerAgentId: string | null = null,
+): void {
   server.tool(
     "read_agent_transcript",
     "Read the conversation transcript of another agent — the messages it sent and received, including its tool calls and their outputs. Use this to review what a child agent actually did before merging or to debug why a child got stuck. Returns the live in-memory snapshot while the agent's conversation is loaded. `get_agent_result` only returns the final summary; this returns the full conversation. For long sessions, use `tail_messages`, `head_messages`, or `offset`+`limit` to pull a subset into your own context. The response includes `total_messages`, `start_index`, and `end_index` (half-open, end-exclusive) so you can paginate across follow-up calls. Work the agent delegated to Agent-tool subagents (often in the background) is not in its own messages: the response lists them under `subagents` (description, time range, tool-call counts) — pass one's `id` as `subagent` to page through its transcript the same way.",
@@ -143,6 +147,7 @@ export function registerTranscriptTools(server: McpServer): void {
         );
       }
 
+      parentRead(callerAgentId, agent_id);
       const agentSession = appState.agents.get(agent_id);
       const sessionMeta = agentSession
         ? appState.sessions.get(agentSession.sessionId)
