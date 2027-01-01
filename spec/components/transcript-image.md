@@ -1,10 +1,10 @@
 # Transcript image
 
-An image in a chat: one attached to a message, or one a tool call returned (a screenshot, an image the agent read). The chat carries only a reference to it; the app fetches the image when it scrolls into view.
+An image in a chat: one attached to a message, one a tool call returned (a screenshot, an image the agent read), or one an agent shows in its own message with markdown. The chat carries only a reference to it; the app fetches the image when it scrolls into view.
 
 **Level:** component<br>
 **Leads:** both<br>
-**Used by:** [Tool call card](tool-call-card.md), [Simple transcript](simple-transcript.md)
+**Used by:** [Tool call card](tool-call-card.md), [Simple transcript](simple-transcript.md), agent messages
 
 ## Anatomy
 
@@ -12,18 +12,20 @@ Status: observed
 
 1. **Frame** — a rounded rectangle at the image's own aspect ratio, capped at the height its place allows (a message attachment, a tool result, a queued message's thumbnail). Its size is known before the image arrives, so the chat doesn't jump when it loads.
 2. **Content** — the image, a small spinner while it loads, or the failed state's icon, line and Retry button.
+3. **In an agent message** (confirmed by @DouweBos on 2027-01-02): a line that is only markdown images, `![alt](/absolute/path.png)`, one or more, draws those images in a row at the message's width, in place of the line. The alt text is the image's accessibility label.
 
 ## States
 
 Status: observed
 
-| State                  | What shows                                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Loading                | The frame in the hover fill at the image's size (80 pt tall when the computer doesn't say its size), a small spinner in the middle |
-| Loaded                 | The image, scaled to fit the frame; it opens the image viewer                                                                      |
-| Failed                 | The same frame and fill, a warning icon, "Couldn't load image" in secondary text and a Retry button; the frame keeps its size      |
-| Failed, narrow frame   | Too thin for the line and button (a portrait screenshot, a thumbnail): the warning icon over a retry icon button, no text          |
-| Attached, not yet sent | The image from the device itself, never fetched                                                                                    |
+| State                  | What shows                                                                                                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading                | The frame in the hover fill at the image's size (80 pt tall when the computer doesn't say its size), a small spinner in the middle                                              |
+| Loaded                 | The image, scaled to fit the frame; it opens the image viewer                                                                                                                   |
+| Failed                 | The same frame and fill, a warning icon, "Couldn't load image" in secondary text and a Retry button; the frame keeps its size                                                   |
+| Failed, narrow frame   | Too thin for the line and button (a portrait screenshot, a thumbnail): the warning icon over a retry icon button, no text                                                       |
+| Attached, not yet sent | The image from the device itself, never fetched                                                                                                                                 |
+| Not shown              | An agent message's image the computer won't serve (missing, outside the allowed folders, not an image, too large): the failed state without Retry, saying "Image not available" |
 
 ## Rules
 
@@ -38,12 +40,24 @@ Status: observed
 - [Android] [Windows/Linux] Given the same screenshot in two chats, when the second one shows it, then it comes from the app's cache instead of the computer. test `ChatImageCacheTest.kt`
 - [Web] Given the same screenshot in two chats, when the second one shows it, then it comes from the page's cache instead of the computer. test `chatImages.test.ts`
 
+### Images in agent messages
+
+Status: confirmed by @DouweBos on 2027-01-02
+
+- [Mac] [iPhone] [Android] [Windows/Linux] [Web] Given an agent message with a line that is only one or more `![alt](path)` images, when the chat shows it, then the images draw in place of the line, with the loading, loaded and failed states above. no coverage: not built yet
+- [Mac] [iPhone] [Android] [Windows/Linux] [Web] Given an image in the middle of a sentence, when the chat shows it, then it stays text: only a line of nothing but images is drawn. no coverage: not built yet
+- [Mac] [iPhone] [Android] [Windows/Linux] [Web] Given an image path, when it is an absolute path to a PNG, JPEG, GIF or WebP file under the agent's session worktree(s), its project's root or the agent's scratchpad, then the computer serves it; any other path, type, or a file over 20 MB is not served and shows "Image not available". no coverage: not built yet
+- [Mac] [iPhone] [Android] [Windows/Linux] [Web] Given an `http(s)` image URL, when the chat shows it, then it stays a link and is never loaded, so an agent's message can't make the app contact a server. no coverage: not built yet
+- [Mac] [iPhone] [Android] [Windows/Linux] [Web] Given a file that changes after the message, when the chat shows it again, then it shows the file as it is now. no coverage: not built yet
+- Agents are told in Argus's instructions that they can show an image this way, on its own line, with an absolute path.
+
 ## Interactions
 
 Status: observed
 
 - [Mac] [iPhone] Given a loaded image, when the user clicks it, then the image viewer opens at it, paging across the other images in its message or tool result. story `transcript/image-viewer-file`
 - [Mac] [iPhone] Given a failed image, when the user clicks Retry, then it shows Loading and fetches again. no coverage: tapping isn't driven in a story
+- [Mac] [iPhone] [Android] [Windows/Linux] [Web] Given a loaded image in an agent message, when the user clicks it, then the image viewer opens at it, paging across the other images in that message. no coverage: not built yet (confirmed by @DouweBos on 2027-01-02)
 
 ## Platform notes
 
@@ -67,6 +81,8 @@ Status: observed
 | Web           | Matches |                       |
 
 ## Open questions
+
+- Should an agent message's image also accept a path relative to the agent's working folder? Owner: @DouweBos
 
 - Should a failed image retry on its own when the connection comes back, or only on Retry? Owner: @DouweBos
 
