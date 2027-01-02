@@ -20,6 +20,11 @@ public struct TranscriptMessageView: View {
 
   private var isUser: Bool { message.role == .user }
 
+  /// The images an agent's lines show, across all its text blocks; a person's message shows none.
+  private var agentImages: AgentMessageImageContext? {
+    isUser ? nil : AgentMessageImageContext(agentKey: agentKey, markdown: textBlocks.joined(separator: "\n\n"))
+  }
+
   public init(agentKey: String, message: RemoteMessage) {
     self.agentKey = agentKey
     self.message = message
@@ -108,11 +113,13 @@ public struct TranscriptMessageView: View {
           .messageMenu(menu, for: message)
       }
       if !textBlocks.isEmpty {
+        let agentImages = agentImages
         // On the text alone: a long press on a tool card or its prompt isn't about the message.
         VStack(alignment: bubbleAlignment, spacing: 6) {
           ForEach(Array(textBlocks.enumerated()), id: \.offset) { _, block in
             MarkdownView(text: block, baseSize: 15, mentions: isUser, recorded: message.teammates)
               .environment(\.codeCopySurface, .chat)
+              .environment(\.agentMessageImages, agentImages)
           }
         }
         .contentShape(.rect)

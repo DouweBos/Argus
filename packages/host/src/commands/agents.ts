@@ -49,6 +49,7 @@ import {
 } from "../services/agent/conversation/actions";
 import { sendQueuedMessageNow } from "../services/agent/conversation/hostDriver";
 import { transferAgent } from "../services/agent/conversation/transfer";
+import { localImage } from "../services/agent/localImages";
 import {
   clearQueue,
   dequeueMessage,
@@ -212,6 +213,18 @@ export function registerAgentCommands(): void {
   defineTypedCommand("chat_image_get", (p) =>
     chatImage({ agentId: p.agentId, repoRoot: p.repoRoot }, p.sha256, p.offset),
   );
+  defineTypedCommand("local_image_get", (p) => {
+    try {
+      return localImage(
+        { agentId: p.agentId, sessionId: p.sessionId, repoRoot: p.repoRoot },
+        p.path,
+        p.offset,
+        p.version,
+      );
+    } catch (e) {
+      throw (e as Error).message;
+    }
+  });
   defineTypedCommand("export_chat", ({ format, ...ref }) =>
     exportAgentChat(ref, format, "ipc"),
   );

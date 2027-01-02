@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import dev.houwert.argus.core.files.MarkdownImageLine
+import dev.houwert.argus.kit.util.MarkdownImageLine
 import dev.houwert.argus.core.routing.EntityLink
 import dev.houwert.argus.core.files.MarkdownTarget
 import dev.houwert.argus.core.files.MarkdownTask
@@ -52,6 +52,7 @@ import dev.houwert.argus.core.transcript.TeammateMentions
 import dev.houwert.argus.ui.icons.Icon as Icons
 import dev.houwert.argus.ui.mermaid.MermaidDiagramView
 import dev.houwert.argus.kit.protocol.generated.RemoteMessageTeammate
+import dev.houwert.argus.kit.util.AgentImageLine
 import dev.houwert.argus.kit.util.MarkdownBlock
 import dev.houwert.argus.ui.theme.ArgusColors
 import dev.houwert.argus.ui.theme.ArgusMetrics
@@ -77,6 +78,8 @@ fun MarkdownView(
   val blocks = remember(text) { MarkdownBlock.parse(text) }
   val inline = rememberInline(mentions, teammates)
   val document = LocalMarkdownDocument.current
+  // Only an agent's own message draws its image lines; what a person typed stays as written.
+  val agentImages = LocalAgentMessageImages.current.takeIf { !mentions && document == null }
   Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     for (block in blocks) {
       when (block) {
@@ -94,7 +97,15 @@ fun MarkdownView(
           )
         is MarkdownBlock.Paragraph -> {
           val images = if (document != null) MarkdownImageLine.images(block.text) else null
-          if (images != null) MarkdownImages(images) else PillText(inline(block.text), color = theme.text, style = argusFont(baseSize))
+          val segments = if (agentImages != null) AgentImageLine.segments(block.text) else null
+          when {
+            images != null -> MarkdownImages(images)
+            segments != null -> for (segment in segments) when (segment) {
+              is AgentImageLine.Segment.Images -> AgentImageRow(segment.images, agentImages.orEmpty())
+              is AgentImageLine.Segment.Text -> PillText(inline(segment.text), color = theme.text, style = argusFont(baseSize))
+            }
+            else -> PillText(inline(block.text), color = theme.text, style = argusFont(baseSize))
+          }
         }
         // What a person typed stays as written; a diagram is something an agent or a file drew.
         is MarkdownBlock.Code ->

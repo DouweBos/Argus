@@ -66,23 +66,39 @@ internal fun rememberShownImage(cache: ChatImageCache, agentKey: String, ref: Ch
   val key = cache.key(agentKey, ref)
   val state by remember(cache, key, ref.imageId) { cache.state(agentKey, ref) }.collectAsState()
   val loaded = (state as? ChatImageState.Loaded)?.image
-  val bitmap by produceState(DecodedImages.cached(key), key, loaded) {
-    if (value == null && loaded != null) {
-      value = DecodedImages.decode(key, loaded)
-      if (value == null) cache.markUndecodable(agentKey, ref)
+  // A local file's bitmap is kept per version, so a changed file decodes afresh; the old one shows meanwhile.
+  val decodedKey = loaded?.version?.let { "$key@$it" } ?: key
+  val bitmap by produceState(DecodedImages.cached(decodedKey), decodedKey, loaded) {
+    DecodedImages.cached(decodedKey)?.let {
+      value = it
+      return@produceState
+    }
+    if (loaded != null) {
+      val decoded = DecodedImages.decode(decodedKey, loaded)
+      if (decoded == null) cache.markUndecodable(agentKey, ref) else value = decoded
     }
   }
   val idle = state is ChatImageState.Idle && bitmap == null
   LaunchedEffect(key, idle) { if (idle) cache.load(agentKey, ref) }
-  return ShownImage(state, bitmap)
+  // Shown again: a file an agent pointed at may have changed since.
+  LaunchedEffect(key) { if (ref.localPath != null) cache.revalidate(agentKey, ref) }
+  // A file gone since shows as gone, not as the bitmap it last had.
+  return ShownImage(state, bitmap.takeIf { state !is ChatImageState.Unavailable })
 }
 
 /**
  * A transcript image, fetched when it's shown and cached by sha256. [siblings] is the set it belongs
- * to (the message's attachments, or a tool result's images), so opening one pages across them.
+ * to (the message's attachments, or a tool result's images, or a message's local files), so opening
+ * one pages across them. [label] is its accessibility label, an agent's alt text.
  */
 @Composable
-fun TranscriptImage(ref: ChatImageRef, modifier: Modifier = Modifier, siblings: List<ChatImageRef>? = null, maxHeight: Dp = 220.dp) {
+fun TranscriptImage(
+  ref: ChatImageRef,
+  modifier: Modifier = Modifier,
+  siblings: List<ChatImageRef>? = null,
+  maxHeight: Dp = 220.dp,
+  label: String? = null,
+) {
   val env = transcriptEnvironment
   val cache = env.host.chatImages
   val shape = RoundedCornerShape(ArgusMetrics.radiusSmall)
@@ -92,21 +108,30 @@ fun TranscriptImage(ref: ChatImageRef, modifier: Modifier = Modifier, siblings: 
     val aspect = if (image.height > 0) image.width.toFloat() / image.height else 1f
     // Capped in width too, so it measures as wide as it draws.
     Image(
-      image, "Open image",
+      image, label?.takeIf { it.isNotBlank() } ?: "Open image",
       modifier
         .sizeIn(maxWidth = maxHeight * aspect, maxHeight = maxHeight)
         .clip(shape)
         .argusClickable(rememberInteraction(), shape = shape, label = "Open image") {
-          val group = siblings ?: listOf(ref)
-          cache.register(env.agentKey, group)
-          val ids = group.map { it.imageId }
-          env.imageViewer.present(env.agentKey, ids, ids.indexOf(ref.imageId).coerceAtLeast(0))
+          openImageViewer(env.imageViewer, cache, env.agentKey, siblings ?: listOf(ref), ref)
         },
       contentScale = ContentScale.Fit,
     )
   } else {
-    TranscriptImageFrame(ref, maxHeight, modifier, failed = shown.state is ChatImageState.Failed) { cache.retry(env.agentKey, ref) }
+    val frame = when (shown.state) {
+      is ChatImageState.Failed -> ImageFrameState.Failed
+      ChatImageState.Unavailable -> ImageFrameState.Unavailable
+      else -> ImageFrameState.Loading
+    }
+    TranscriptImageFrame(ref, maxHeight, modifier, frame) { cache.retry(env.agentKey, ref) }
   }
+}
+
+/** The viewer at [ref], paging across [group]; registered first, so the viewer resolves each page's id. */
+internal fun openImageViewer(viewer: ImageViewerState, cache: ChatImageCache, agentKey: String, group: List<ChatImageRef>, ref: ChatImageRef) {
+  cache.register(agentKey, group)
+  val ids = group.map { it.imageId }
+  viewer.present(agentKey, ids, ids.indexOf(ref.imageId).coerceAtLeast(0))
 }
 
 /** By id alone: an attachment this device seeded, or an image from before references. */
@@ -115,12 +140,16 @@ fun TranscriptImage(imageId: String, modifier: Modifier = Modifier, siblings: Li
   TranscriptImage(ChatImageRef(imageId), modifier, siblings?.map(::ChatImageRef), maxHeight)
 }
 
+/** What a transcript image's frame holds until it draws. */
+internal enum class ImageFrameState { Loading, Failed, Unavailable }
+
 /**
  * The image's place before it arrives: at its aspect ratio when the computer said its size (80 dp
- * tall when not), a spinner while loading, or the failure with Retry. Never changes size between the two.
+ * tall when not), a spinner while loading, the failure with Retry, or "Image not available" without
+ * it for a file the computer won't serve. Never changes size between them.
  */
 @Composable
-internal fun TranscriptImageFrame(ref: ChatImageRef, maxHeight: Dp, modifier: Modifier = Modifier, failed: Boolean, onRetry: () -> Unit) {
+internal fun TranscriptImageFrame(ref: ChatImageRef, maxHeight: Dp, modifier: Modifier = Modifier, state: ImageFrameState, onRetry: () -> Unit) {
   val theme = ArgusTheme.colors
   val shape = RoundedCornerShape(ArgusMetrics.radiusSmall)
   val aspect = ref.aspectRatio
@@ -132,17 +161,21 @@ internal fun TranscriptImageFrame(ref: ChatImageRef, maxHeight: Dp, modifier: Mo
     modifier.size(width = maxHeight, height = minOf(80.dp, maxHeight))
   }
   Box(frame.clip(shape).background(theme.bgHover), contentAlignment = Alignment.Center) {
-    if (!failed) {
+    if (state == ImageFrameState.Loading) {
       CircularProgressIndicator(Modifier.size(16.dp), color = theme.textMuted, strokeWidth = 2.dp)
     } else {
+      val unavailable = state == ImageFrameState.Unavailable
       Column(
         Modifier.padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
       ) {
         Icon(ArgusIcon.warning, null, Modifier.size(16.dp), tint = theme.warning)
-        Text("Couldn't load image", color = theme.textSecondary, style = argusFont(11), textAlign = TextAlign.Center, maxLines = 2)
-        Btn("Retry", tone = ButtonTone.Secondary, small = true, hugs = true, onClick = onRetry)
+        Text(
+          if (unavailable) "Image not available" else "Couldn't load image",
+          color = theme.textSecondary, style = argusFont(11), textAlign = TextAlign.Center, maxLines = 2,
+        )
+        if (!unavailable) Btn("Retry", tone = ButtonTone.Secondary, small = true, hugs = true, onClick = onRetry)
       }
     }
   }

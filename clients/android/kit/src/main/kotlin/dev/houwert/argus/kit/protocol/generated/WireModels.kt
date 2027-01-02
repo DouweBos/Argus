@@ -5119,6 +5119,33 @@ data class LinkedIssue(
 )
 
 @Serializable
+data class LocalImageChunk(
+  @SerialName("data") val data: String,
+  @SerialName("media_type") val mediaType: String,
+  @SerialName("bytes") val bytes: Long,
+  @SerialName("offset") val offset: Long,
+  @SerialName("version") val version: String,
+  @SerialName("unchanged") val unchanged: Boolean? = null,
+)
+
+@Serializable
+@JvmInline
+value class LocalImageRefusal(val rawValue: String) {
+  override fun toString(): String = rawValue
+
+  companion object {
+    val notAbsolute = LocalImageRefusal("not_absolute")
+    val missing = LocalImageRefusal("missing")
+    val outsideRoots = LocalImageRefusal("outside_roots")
+    val notImage = LocalImageRefusal("not_image")
+    val tooLarge = LocalImageRefusal("too_large")
+    val notShown = LocalImageRefusal("not_shown")
+    val changed = LocalImageRefusal("changed")
+    val entries: List<LocalImageRefusal> = listOf(notAbsolute, missing, outsideRoots, notImage, tooLarge, notShown, changed)
+  }
+}
+
+@Serializable
 data class LogBodyGenesis(
   @SerialName("v") val v: Double,
   @SerialName("account_id") val accountId: String,

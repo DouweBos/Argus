@@ -50,6 +50,7 @@ import { MessageReferenceCards } from "./ReferenceCardsFor";
 import { scrollToMessage } from "./scrollToMessage";
 import { useUserTextRenderer } from "./teammateMentionText";
 import { ChatImage } from "./ChatImage";
+import { useAgentMessageMarkdown } from "./agentMessageImages";
 import {
   type ImageBlock,
   blockImageRef,
@@ -223,6 +224,10 @@ export const TranscriptMessage = memo(function TranscriptMessage({
   const renderUserText = useUserTextRenderer(msg.teammates);
   const attachments = useChatImages(imageScope, msg.images ?? []);
   const blocks = displayBlocks(msg).map((t) => t.trim());
+  const agentMarkdown = useAgentMessageMarkdown(
+    imageScope,
+    msg.role === "assistant" ? blocks : [],
+  );
   // A message of tool calls alone has nothing of its own to act on.
   const options =
     menu && blocks.length > 0
@@ -375,7 +380,9 @@ export const TranscriptMessage = memo(function TranscriptMessage({
           <CommandMessage args={msg.command.args} name={msg.command.name} />
         )
       }
-      renderMarkdown={renderMarkdown}
+      renderMarkdown={
+        msg.role === "assistant" ? agentMarkdown.renderMarkdown : renderMarkdown
+      }
       renderText={msg.role === "user" ? renderUserText : undefined}
       toolCalls={toolCalls}
       images={images}
@@ -385,6 +392,7 @@ export const TranscriptMessage = memo(function TranscriptMessage({
       <MessageReferenceCards agentId={agentId} msg={msg} />
     )}
     {contextMenu.element}
+    {agentMarkdown.viewer}
     {viewing && (
       <ImageViewer
         src={viewing.src}

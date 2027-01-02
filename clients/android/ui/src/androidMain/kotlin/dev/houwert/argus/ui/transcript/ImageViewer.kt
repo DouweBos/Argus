@@ -159,7 +159,9 @@ private fun ZoomablePage(
 
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     if (image == null) {
-      if (shown.state is ChatImageState.Failed) {
+      if (shown.state is ChatImageState.Unavailable) {
+        Text("Image not available", color = Color.White)
+      } else if (shown.state is ChatImageState.Failed) {
         TextButton({ host.chatImages.retry(agentKey, ref) }) { Text("Couldn't load image. Retry", color = Color.White) }
       } else {
         CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)

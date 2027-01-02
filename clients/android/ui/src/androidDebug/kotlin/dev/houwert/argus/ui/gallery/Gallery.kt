@@ -122,6 +122,7 @@ fun ArgusGallery(
                   in CI_CARD_STORIES -> CiCardStories(initialStory)
                   TEAMMATE_MENTION_STORIES[1] -> TeammateMentionsTranscriptStory()
                   in IMAGE_STORIES -> TranscriptImageStories(initialStory)
+                  in AGENT_IMAGE_STORIES -> AgentImageStories(initialStory)
                   else -> TranscriptGalleryPage()
                 }
                 GalleryPage.Composer -> if (initialStory == TEAMMATE_MENTION_STORIES[0]) TeammateMentionPickerStory() else ComposerGalleryPage()

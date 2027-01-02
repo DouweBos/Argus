@@ -4,13 +4,14 @@ import { Button } from "../Button/Button";
 import { Spinner } from "../Spinner/Spinner";
 import styles from "./ImagePlaceholder.module.css";
 
-export type ImageLoadStatus = "failed" | "loaded" | "loading";
+/** `unavailable`: the computer won't serve it, so there is nothing to retry. */
+export type ImageLoadStatus = "failed" | "loaded" | "loading" | "unavailable";
 
 /** Placeholder height when the image's size isn't known. */
 export const IMAGE_PLACEHOLDER_HEIGHT = 80;
 
 export interface ImagePlaceholderProps {
-  status: "failed" | "loading";
+  status: "failed" | "loading" | "unavailable";
   /** The image's own size, so the frame matches it before the bytes arrive. */
   width?: number;
   height?: number;
@@ -90,6 +91,17 @@ export function ImagePlaceholder({
           tone="muted"
           aria-label="Loading image"
         />
+      </div>
+    );
+  }
+
+  if (status === "unavailable") {
+    return (
+      <div ref={ref} className={`${classes} ${styles.failed}`} style={sized}>
+        <span className={styles.message}>
+          <Icons.WarningIcon size={14} className={styles.warning} />
+          {compact ? null : "Image not available"}
+        </span>
       </div>
     );
   }

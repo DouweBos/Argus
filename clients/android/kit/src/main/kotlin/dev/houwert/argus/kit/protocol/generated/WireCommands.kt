@@ -2427,6 +2427,16 @@ object CommandsTypes {
   )
 
   @Serializable
+  data class LocalImageGetParams(
+    @SerialName("agentId") val agentId: String? = null,
+    @SerialName("sessionId") val sessionId: String? = null,
+    @SerialName("repoRoot") val repoRoot: String? = null,
+    @SerialName("path") val path: String,
+    @SerialName("offset") val offset: Long? = null,
+    @SerialName("version") val version: String? = null,
+  )
+
+  @Serializable
   data class LspCodeActionsParams(
     @SerialName("id") val id: String,
     @SerialName("relativePath") val relativePath: String,
@@ -4649,6 +4659,8 @@ object Commands {
   object LlmSaveCustomRunner : RemoteCommand<CommandsTypes.LlmSaveCustomRunnerParams, CustomRunner>("llm_save_custom_runner", "admin", serializer(), serializer())
 
   object LoadChatHistory : RemoteCommand<CommandsTypes.LoadChatHistoryParams, SavedConversation?>("load_chat_history", "admin", serializer(), serializer())
+
+  object LocalImageGet : RemoteCommand<CommandsTypes.LocalImageGetParams, LocalImageChunk>("local_image_get", "monitor", serializer(), serializer())
 
   object LspCodeActions : RemoteCommand<CommandsTypes.LspCodeActionsParams, List<LspCodeAction>>("lsp_code_actions", "admin", serializer(), serializer())
 

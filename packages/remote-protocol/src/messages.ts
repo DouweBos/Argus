@@ -74,7 +74,11 @@ import {
   RemoteTask,
   RemoteTodo,
 } from "./models";
-import { ChatImageChunk, LineAttribution } from "./models/agents";
+import {
+  ChatImageChunk,
+  LineAttribution,
+  LocalImageChunk,
+} from "./models/agents";
 import {
   AssistantClient,
   AssistantNavigate,
@@ -401,6 +405,20 @@ export const MethodParams = {
     repo_root: z.string().optional(),
     sha256: z.string(),
     offset: z.number().int().nonnegative().optional(),
+  }),
+  /**
+   * An image file an agent shows in its message by absolute path, from its
+   * session worktree(s), project root or scratchpad (`agent_id`), a session's
+   * (`session_id`), or a saved chat's project (`repo_root`). In pieces like
+   * `agents.chat_image`; `version` is what the caller has (see `LocalImageChunk`).
+   */
+  "agents.local_image": z.object({
+    agent_id: z.string().optional(),
+    session_id: z.string().optional(),
+    repo_root: z.string().optional(),
+    path: z.string().min(1).max(4096),
+    offset: z.number().int().nonnegative().optional(),
+    version: z.string().max(64).optional(),
   }),
   /** Titles and message text across the project's saved chats. */
   "agents.history_search": z.object({
@@ -1880,6 +1898,7 @@ export const MethodResult = {
     media_type: z.string(),
   }),
   "agents.chat_image": ChatImageChunk,
+  "agents.local_image": LocalImageChunk,
   /** Saved chats that match, by history id; message matches are capped per chat. */
   "agents.history_search": z.object({
     results: z.array(

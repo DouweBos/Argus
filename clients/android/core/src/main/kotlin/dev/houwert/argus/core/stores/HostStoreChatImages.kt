@@ -20,6 +20,20 @@ internal class HostChatImageFetcher(private val host: HostStore) : ChatImageFetc
     return ChatImageFetcher.Chunk(result.data, result.mediaType, result.bytes)
   }
 
+  override suspend fun local(agentKey: String, path: String, offset: Long, version: String?): ChatImageFetcher.LocalChunk {
+    val backend = host.backend ?: throw TransportException.NotReady()
+    val stopped = HostStore.parseStoppedKey(agentKey)
+    val params = MethodsTypes.AgentsLocalImageParams(
+      agentId = if (stopped == null) agentKey else null,
+      repoRoot = stopped?.repoRoot,
+      path = path,
+      offset = offset.takeIf { it > 0 },
+      version = version,
+    )
+    val result = backend.request(Methods.AgentsLocalImage, params)
+    return ChatImageFetcher.LocalChunk(result.data, result.mediaType, result.bytes, result.offset, result.version, result.unchanged == true)
+  }
+
   override suspend fun byId(agentKey: String, imageId: String): ChatImageFetcher.Encoded {
     val backend = host.backend ?: throw TransportException.NotReady()
     val stopped = HostStore.parseStoppedKey(agentKey)

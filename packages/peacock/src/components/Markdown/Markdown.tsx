@@ -83,6 +83,11 @@ export interface MarkdownProps {
     url: string,
     label: string,
   ) => ReactNode | null;
+  /**
+   * Swap a whole paragraph, given its markdown source, for something else (an
+   * agent's line of nothing but images). Return null to render it as usual.
+   */
+  renderParagraph?: (source: string) => ReactNode | null;
 }
 
 /** The plain text inside a link, for naming what it points at. */
@@ -114,12 +119,17 @@ export const Markdown = memo(function Markdown({
   breaks = true,
   onLinkClick,
   renderEmbed,
+  renderParagraph,
 }: MarkdownProps) {
   // Read through a ref so a new handler doesn't remount the rendered tree.
   const onLinkClickRef = useRef(onLinkClick);
   onLinkClickRef.current = onLinkClick;
   const renderEmbedRef = useRef(renderEmbed);
   renderEmbedRef.current = renderEmbed;
+  const renderParagraphRef = useRef(renderParagraph);
+  renderParagraphRef.current = renderParagraph;
+  const textRef = useRef(text);
+  textRef.current = text;
   // Memoized so custom component identities stay stable across re-renders;
   // react-markdown treats a new `pre` function as a new type and would
   // otherwise remount the subtree (tearing down inline mermaid diagrams).
@@ -132,6 +142,19 @@ export const Markdown = memo(function Markdown({
         }
 
         return <pre {...rest}>{children}</pre>;
+      },
+      p: ({ node, children, ...rest }) => {
+        const start = node?.position?.start.offset;
+        const end = node?.position?.end.offset;
+        const swapped =
+          renderParagraphRef.current && start !== undefined && end !== undefined
+            ? renderParagraphRef.current(textRef.current.slice(start, end))
+            : null;
+        if (swapped) {
+          return <>{swapped}</>;
+        }
+
+        return <p {...rest}>{children}</p>;
       },
       // GFM task-list checkbox → span with data-task-check so every markdown
       // surface renders checkboxes identically.

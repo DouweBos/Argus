@@ -131,6 +131,26 @@
         ) {
           ChatImagesSample().environment(viewer)
         },
+        // Two screenshots an agent shows by path on a line of their own, between its text.
+        GalleryStory(
+          "transcript/agent-image-loaded", size: CGSize(width: 640, height: 440),
+          setup: { stage in GalleryFixtures.seedAgentImages(stage.host, .loaded) }
+        ) {
+          AgentImagesSample().environment(viewer)
+        },
+        GalleryStory(
+          "transcript/agent-image-loading", size: CGSize(width: 640, height: 340),
+          setup: { stage in GalleryFixtures.seedAgentImages(stage.host, .loading) }
+        ) {
+          AgentImagesSample().environment(viewer)
+        },
+        // The first one the computer won't serve (no Retry), the second failed to fetch.
+        GalleryStory(
+          "transcript/agent-image-unavailable", size: CGSize(width: 640, height: 340),
+          setup: { stage in GalleryFixtures.seedAgentImages(stage.host, .unavailable) }
+        ) {
+          AgentImagesSample().environment(viewer)
+        },
         GalleryStory("transcript/image-viewer-file", size: CGSize(width: 960, height: 700)) {
           ImageViewerPanel()
             .environment(fileViewer)
@@ -220,6 +240,21 @@
       }
       .padding(16)
       .frame(maxHeight: .infinity, alignment: .top)
+    }
+  }
+
+  /// An agent's reply with a line of screenshots, drawn by the Mac transcript's own message view.
+  /// The image mid-sentence and the web image stay text.
+  private struct AgentImagesSample: View {
+    @Environment(HostStore.self) private var host
+    @State private var rendered = TranscriptMarkdown.render(markdown: GalleryFixtures.agentImageMarkdown)
+
+    var body: some View {
+      TranscriptMessageText(
+        rendered: rendered, unit: nil, agentKey: GalleryFixtures.transcriptAgent,
+        imagesChanged: host.chatImages.localRevision)
+        .padding(16)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
   }
 

@@ -114,6 +114,26 @@
         ) {
           ChatImagesSample()
         },
+        // Two screenshots an agent shows by path on a line of their own, between its text.
+        GalleryStory(
+          "transcript/agent-image-loaded", screen: false, chrome: false,
+          setup: { stage in GalleryFixtures.seedAgentImages(stage.host, .loaded) }
+        ) {
+          AgentImagesSample()
+        },
+        GalleryStory(
+          "transcript/agent-image-loading", screen: false, chrome: false,
+          setup: { stage in GalleryFixtures.seedAgentImages(stage.host, .loading) }
+        ) {
+          AgentImagesSample()
+        },
+        // The first one the computer won't serve (no Retry), the second failed to fetch.
+        GalleryStory(
+          "transcript/agent-image-unavailable", screen: false, chrome: false,
+          setup: { stage in GalleryFixtures.seedAgentImages(stage.host, .unavailable) }
+        ) {
+          AgentImagesSample()
+        },
         GalleryStory("transcript/unsent-replies", screen: false, chrome: false) {
           VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: "Waiting for connection", count: waiting.count)
@@ -192,6 +212,14 @@
           .environment(\.toolCardExpansion, openedReadCard)
       }
       .padding(16)
+    }
+  }
+
+  /// An agent's reply with a line of screenshots; the image mid-sentence and the web image stay text.
+  private struct AgentImagesSample: View {
+    var body: some View {
+      TranscriptMessageView(agentKey: GalleryFixtures.transcriptAgent, message: GalleryFixtures.agentImageMessage)
+        .padding(16)
     }
   }
 

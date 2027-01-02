@@ -82,11 +82,7 @@ public struct TranscriptImage: View {
 
   @ViewBuilder
   private func placeholder(failed: Bool) -> some View {
-    let frame = RoundedRectangle(cornerRadius: theme.radiusSmall)
-      .fill(theme.bgHover)
-      .overlay {
-        if failed { failure } else { ProgressView().controlSize(.small) }
-      }
+    let frame = TranscriptImagePlaceholder(kind: failed ? .failed(retry: retry) : .loading)
     if let aspect = knownAspect {
       frame
         .aspectRatio(aspect, contentMode: .fit)
@@ -94,32 +90,6 @@ public struct TranscriptImage: View {
     } else {
       frame.frame(height: min(80, maxHeight))
     }
-  }
-
-  /// The line and button when there's room, the warning and a retry icon when there isn't.
-  private var failure: some View {
-    ViewThatFits {
-      VStack(spacing: 6) {
-        HStack(spacing: 6) {
-          Image(systemName: Icon.warning)
-            .foregroundStyle(theme.warning)
-          Text("Couldn't load image")
-            .foregroundStyle(theme.textSecondary)
-        }
-        .font(.scaled(.caption))
-        Btn(label: "Retry", tone: .secondary, small: true, icon: Icon.refresh, action: retry)
-          .fixedSize()
-      }
-      .padding(8)
-      VStack(spacing: 6) {
-        Image(systemName: Icon.warning)
-          .font(.scaled(.caption))
-          .foregroundStyle(theme.warning)
-        IconBtn(systemName: Icon.refresh, label: "Retry", size: 13, action: retry)
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Couldn't load image")
   }
 
   private func retry() {

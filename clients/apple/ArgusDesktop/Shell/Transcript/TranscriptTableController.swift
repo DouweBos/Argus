@@ -153,7 +153,9 @@ final class TranscriptTableController: NSObject, NSTableViewDataSource, NSTableV
     guard case .segment(.single(let message)) = row(index), message.role != .user, message.toolCalls.isEmpty,
       (message.images ?? []).isEmpty, message.isError != true, message.source == nil, message.handoff == nil, message.author == nil,
       message.command == nil, message.wake == nil, message.note == nil, message.change == nil,
-      let text = model.text(for: message), text.references.isEmpty
+      let text = model.text(for: message), text.references.isEmpty,
+      // Image lines are hosted views whose height follows their images.
+      text.images.isEmpty
     else { return nil }
     return (message, text)
   }

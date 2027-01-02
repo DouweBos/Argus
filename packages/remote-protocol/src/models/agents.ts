@@ -140,6 +140,29 @@ export const ChatImageChunk = z.object({
 });
 export type ChatImageChunk = z.infer<typeof ChatImageChunk>;
 
+/** Why the host won't serve an image an agent names by path; the apps show "Image not available". */
+export const LocalImageRefusal = z.enum([
+  "not_absolute",
+  "missing",
+  "outside_roots",
+  "not_image",
+  "too_large",
+  "not_shown",
+  "changed",
+]);
+export type LocalImageRefusal = z.infer<typeof LocalImageRefusal>;
+
+/**
+ * Bytes of an image file an agent shows in its message, in pieces like
+ * `ChatImageChunk`. `version` changes with the file's mtime and size.
+ */
+export const LocalImageChunk = ChatImageChunk.extend({
+  version: z.string(),
+  /** The caller's `version` still matches: no data, keep what it has. */
+  unchanged: z.boolean().optional(),
+});
+export type LocalImageChunk = z.infer<typeof LocalImageChunk>;
+
 /** An image attached to a queued message, as the host stores it. */
 export const QueuedImage = ImageAttachment;
 export type QueuedImage = ImageAttachment;

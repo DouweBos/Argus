@@ -199,7 +199,7 @@ struct ChatImageCacheTests {
     cache.fetcher = tampered
     await cache.load(forged, agentKey: "a1")
     #expect(cache.entry(forged, agentKey: "a1").state == .failed)
-    #expect(failures == [.init(reason: .decode, retry: false, bytes: 2_000_000)])
+    #expect(failures == [.init(reason: .decode, source: .chat, retry: false, bytes: 2_000_000)])
   }
 
   @Test("a failed image stays failed until Retry, which fetches it again")
@@ -214,7 +214,7 @@ struct ChatImageCacheTests {
 
     await cache.load(ref, agentKey: "a1")
     #expect(cache.entry(ref, agentKey: "a1").state == .failed)
-    #expect(failures == [.init(reason: .timeout, retry: false, bytes: blob.count)])
+    #expect(failures == [.init(reason: .timeout, source: .chat, retry: false, bytes: blob.count)])
 
     // Appearing again doesn't refetch.
     await cache.load(ref, agentKey: "a1")

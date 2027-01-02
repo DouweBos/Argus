@@ -1,4 +1,5 @@
 import ArgusCore
+import ArgusKit
 import SwiftUI
 
 /// A Markdown file being previewed: where its relative images and links point,
@@ -23,26 +24,6 @@ public struct MarkdownDocument {
 
 extension EnvironmentValues {
   @Entry public var markdownDocument: MarkdownDocument?
-}
-
-/// `![alt](src)` standing alone in a paragraph, as READMEs put screenshots and badges.
-enum MarkdownImageLine {
-  struct Image: Equatable {
-    let alt: String
-    let source: String
-  }
-
-  /// The images when the paragraph is nothing but images; nil otherwise.
-  static func images(in paragraph: String) -> [Image]? {
-    var images: [Image] = []
-    var rest = Substring(paragraph)
-    while let match = rest.firstMatch(of: /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/) {
-      guard rest[..<match.range.lowerBound].allSatisfy(\.isWhitespace) else { return nil }
-      images.append(Image(alt: String(match.1), source: String(match.2)))
-      rest = rest[match.range.upperBound...]
-    }
-    return images.isEmpty || !rest.allSatisfy(\.isWhitespace) ? nil : images
-  }
 }
 
 /// A GFM task item's box: `[ ] `, `[x] `.

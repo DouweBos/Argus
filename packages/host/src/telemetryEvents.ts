@@ -254,6 +254,23 @@ export interface EventMap {
     /** The `chat_image_get` command, or `agents.chat_image` from an app. */
     via: "ipc" | "remote";
   };
+  /** The host served an image an agent showed in its message by path (once per fetch, not per piece or recheck). */
+  local_image_served: {
+    /** The `local_image_get` command, or `agents.local_image` from an app. */
+    via: "ipc" | "remote";
+  };
+  /** The host refused an image an agent showed in its message by path. */
+  local_image_refused: {
+    reason:
+      | "changed"
+      | "missing"
+      | "not_absolute"
+      | "not_image"
+      | "not_shown"
+      | "outside_roots"
+      | "too_large";
+    via: "ipc" | "remote";
+  };
   /** Saving a chat to history threw; sent on the 1st, 10th, 100th… failure in a row. */
   chat_history_save_failed: {
     reason: "no_space" | "other" | "permission" | "string_length";

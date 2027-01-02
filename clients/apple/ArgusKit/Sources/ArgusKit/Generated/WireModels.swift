@@ -14052,6 +14052,63 @@ extension ArgusProtocol {
     }
   }
 
+  public struct LocalImageChunk: Codable, Sendable {
+    public var data: String
+    public var mediaType: String
+    public var bytes: Int
+    public var offset: Int
+    public var version: String
+    public var unchanged: Bool?
+
+    enum CodingKeys: String, CodingKey {
+      case data = "data"
+      case mediaType = "media_type"
+      case bytes = "bytes"
+      case offset = "offset"
+      case version = "version"
+      case unchanged = "unchanged"
+    }
+
+    public init(data: String, mediaType: String, bytes: Int, offset: Int, version: String, unchanged: Bool? = nil) {
+      self.data = data
+      self.mediaType = mediaType
+      self.bytes = bytes
+      self.offset = offset
+      self.version = version
+      self.unchanged = unchanged
+    }
+
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(data, forKey: .data)
+      try c.encode(mediaType, forKey: .mediaType)
+      try c.encode(bytes, forKey: .bytes)
+      try c.encode(offset, forKey: .offset)
+      try c.encode(version, forKey: .version)
+      try c.encodeIfPresent(unchanged, forKey: .unchanged)
+    }
+  }
+
+  public struct LocalImageRefusal: RawRepresentable, Codable, Hashable, Sendable {
+    public var rawValue: String
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(from decoder: Decoder) throws {
+      rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+    public func encode(to encoder: Encoder) throws {
+      var c = encoder.singleValueContainer()
+      try c.encode(rawValue)
+    }
+
+    public static let notAbsolute = LocalImageRefusal(rawValue: "not_absolute")
+    public static let missing = LocalImageRefusal(rawValue: "missing")
+    public static let outsideRoots = LocalImageRefusal(rawValue: "outside_roots")
+    public static let notImage = LocalImageRefusal(rawValue: "not_image")
+    public static let tooLarge = LocalImageRefusal(rawValue: "too_large")
+    public static let notShown = LocalImageRefusal(rawValue: "not_shown")
+    public static let changed = LocalImageRefusal(rawValue: "changed")
+  }
+
   public struct LogBodyGenesis: Codable, Sendable {
     public var v: Double
     public var accountId: String

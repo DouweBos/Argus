@@ -138,14 +138,27 @@ extension TranscriptTableController {
   }
 
   /// Markdown as a finished reply renders it, but a diagram stays its source:
-  /// drawing Mermaid on every batch would cost a render per keystroke.
+  /// drawing Mermaid on every batch would cost a render per keystroke. Image
+  /// lines stay text too until the reply lands, as the phone's draft does.
   static func render(_ text: String) -> TranscriptRendered {
     let rendered = TranscriptMarkdown.render(markdown: text)
-    guard rendered.parts.contains(where: { if case .diagram = $0 { true } else { false } }) else { return rendered }
+    guard rendered.hasDiagram || !rendered.images.isEmpty else { return rendered }
     return TranscriptRendered(
       parts: rendered.parts.map { part in
-        guard case .diagram(let source) = part else { return part }
-        return .code(language: "mermaid", text: TranscriptMarkdown.code(source, language: "mermaid"))
+        switch part {
+        case .diagram(let source):
+          .code(language: "mermaid", text: TranscriptMarkdown.code(source, language: "mermaid"))
+        case .images(_, let line):
+          .prose(
+            NSAttributedString(
+              string: line,
+              attributes: [
+                .font: TranscriptStyle.body, .foregroundColor: TranscriptStyle.text,
+                .paragraphStyle: TranscriptStyle.paragraph(),
+              ]))
+        case .prose, .code:
+          part
+        }
       })
   }
 }

@@ -1,5 +1,6 @@
 package dev.houwert.argus.core.files
 
+import dev.houwert.argus.kit.util.MarkdownImageLine
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Test

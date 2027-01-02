@@ -138,7 +138,7 @@ class AppStore(
         if (state == Transport.State.Ready || state == Transport.State.Offline) routes.connectionChanged(state == Transport.State.Ready)
       },
     )
-    host.chatImages.onFetchFailed = { Telemetry.capture(TelemetryEvent.ImageFetchFailed(it.reason.wire, it.retry, it.sizeBucket)) }
+    host.chatImages.onFetchFailed = { Telemetry.capture(TelemetryEvent.ImageFetchFailed(it.reason.wire, it.retry, it.sizeBucket, it.source.wire)) }
     routes = RouteSupervisor(
       RouteSupervisor.Hooks(
         identity = { currentIdentity },

@@ -9,6 +9,7 @@ import {
   chatImageKey,
   dataUrls,
   imageSizeBucket,
+  localImageKey,
 } from "./chatImages";
 
 const SHA_A = "a".repeat(64);
@@ -162,6 +163,7 @@ describe("chatImageCache", () => {
       reason: "decode",
       retry: false,
       bytes: 5,
+      source: "chat",
     });
   });
 
@@ -192,6 +194,7 @@ describe("chatImageCache", () => {
       reason: "timeout",
       retry: false,
       bytes: 2,
+      source: "chat",
     });
 
     cache.load(scope, ref(SHA_A, 2)); // scrolling past again doesn't refetch
@@ -262,5 +265,103 @@ describe("chatImageCache", () => {
     expect(imageSizeBucket(1000)).toBe("under_1mb");
     expect(imageSizeBucket(2 * 1024 * 1024)).toBe("1_5mb");
     expect(imageSizeBucket(6 * 1024 * 1024)).toBe("over_5mb");
+  });
+});
+
+/** Serves image files by path in pieces, versioned like the host does. */
+function localLoader(files: Record<string, number[]>, chunkSize = 1024) {
+  const version = (p: string) => `v${files[p]?.length}-${files[p]?.[0]}`;
+  const local = vi.fn(
+    async (_s: ChatImageScope, path: string, offset: number, v?: string) => {
+      const file = files[path];
+      if (!file) {
+        throw Object.assign(new Error("Image not available: missing"), {
+          code: "not_found",
+        });
+      }
+      if (offset === 0 && v === version(path)) {
+        return {
+          data: "",
+          media_type: "image/png",
+          bytes: file.length,
+          offset: 0,
+          version: v,
+          unchanged: true,
+        };
+      }
+
+      return {
+        data: b64(file.slice(offset, offset + chunkSize)),
+        media_type: "image/png",
+        bytes: file.length,
+        offset,
+        version: version(path),
+      };
+    },
+  );
+
+  return { ...loader({}), local };
+}
+
+describe("local images an agent shows by path", () => {
+  it("loads a file in pieces", async () => {
+    const l = localLoader({ "/w/a.png": [1, 2, 3, 4, 5] }, 2);
+    const cache = new ChatImageCache({ loader: l, urls: dataUrls });
+    cache.loadLocal(scope, "/w/a.png");
+    await flush();
+    expect(l.local).toHaveBeenCalledTimes(3);
+    expect(urlOf(cache, localImageKey(scope, "/w/a.png"))).toBe(
+      `data:image/png;base64,${b64([1, 2, 3, 4, 5])}`,
+    );
+  });
+
+  it("shows a refusal as the host's, not reported as a fetch failure", async () => {
+    const onFailure = vi.fn();
+    const cache = new ChatImageCache({
+      loader: localLoader({}),
+      urls: dataUrls,
+      onFailure,
+    });
+    cache.loadLocal(scope, "/w/gone.png");
+    await flush();
+    expect(cache.state(localImageKey(scope, "/w/gone.png"))).toEqual({
+      status: "failed",
+      reason: "host",
+    });
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("keeps an unchanged file without fetching it again, and shows a changed one as it is now", async () => {
+    const files = { "/w/a.png": [1, 2] };
+    const l = localLoader(files);
+    const cache = new ChatImageCache({ loader: l, urls: dataUrls });
+    const key = localImageKey(scope, "/w/a.png");
+    cache.loadLocal(scope, "/w/a.png");
+    await flush();
+    cache.loadLocal(scope, "/w/a.png");
+    await flush();
+    expect(l.local).toHaveBeenLastCalledWith(scope, "/w/a.png", 0, "v2-1");
+    expect(urlOf(cache, key)).toBe(`data:image/png;base64,${b64([1, 2])}`);
+    files["/w/a.png"] = [7, 8, 9];
+    cache.loadLocal(scope, "/w/a.png");
+    await flush();
+    expect(urlOf(cache, key)).toBe(`data:image/png;base64,${b64([7, 8, 9])}`);
+  });
+
+  it("reports a dropped connection with its source", async () => {
+    const onFailure = vi.fn();
+    const l = localLoader({});
+    l.local.mockRejectedValueOnce(
+      Object.assign(new Error("closed"), { code: "closed" }),
+    );
+    const cache = new ChatImageCache({ loader: l, urls: dataUrls, onFailure });
+    cache.loadLocal(scope, "/w/a.png");
+    await flush();
+    expect(onFailure).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: "connection",
+        source: "agent_message",
+      }),
+    );
   });
 });

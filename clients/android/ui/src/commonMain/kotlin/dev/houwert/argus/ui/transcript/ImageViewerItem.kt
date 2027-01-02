@@ -8,9 +8,12 @@ class ImageViewerItem(val imageId: String, image: ChatImage?) {
   val data: ByteArray? = image?.bytes
   val mediaType: String = image?.mediaType ?: "image/png"
 
-  /** A name to save or share it under; ids carry `:` and `/`. */
+  /** A name to save or share it under; ids carry `:` and `/`. A file an agent showed keeps its own name. */
   val fileName: String
     get() {
+      if (imageId.startsWith("local:")) {
+        imageId.substringAfterLast('/').substringAfterLast('\\').takeIf { it.isNotBlank() }?.let { return it }
+      }
       val ext = mediaType.substringAfterLast('/').let { if (it == "jpeg") "jpg" else it }
       return "argus-${imageId.replace(':', '-').replace('/', '-')}.$ext"
     }

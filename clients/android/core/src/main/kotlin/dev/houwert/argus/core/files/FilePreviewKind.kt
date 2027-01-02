@@ -96,25 +96,6 @@ sealed interface MarkdownTarget {
   }
 }
 
-/** `![alt](src)` standing alone in a paragraph, as READMEs put screenshots and badges. */
-object MarkdownImageLine {
-  data class Image(val alt: String, val source: String)
-
-  private val image = Regex("""!\[([^\]]*)]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)""")
-
-  /** The images when the paragraph is nothing but images; null otherwise. */
-  fun images(paragraph: String): List<Image>? {
-    val images = mutableListOf<Image>()
-    var rest = 0
-    for (match in image.findAll(paragraph)) {
-      if (paragraph.substring(rest, match.range.first).isNotBlank()) return null
-      images += Image(match.groupValues[1], match.groupValues[2])
-      rest = match.range.last + 1
-    }
-    return if (images.isEmpty() || paragraph.substring(rest).isNotBlank()) null else images
-  }
-}
-
 /** A GFM task item's box: `[ ] `, `[x] `. */
 object MarkdownTask {
   data class Item(val checked: Boolean, val text: String)

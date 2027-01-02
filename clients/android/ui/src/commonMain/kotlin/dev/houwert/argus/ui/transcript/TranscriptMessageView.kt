@@ -168,7 +168,8 @@ private fun MessageColumn(
           // On the text alone: a long press or right-click on a tool card or its prompt isn't about the message.
           MessageMenuArea(menu, message) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat) {
+              val agentImages = remember(message) { if (isUser) null else agentMessageImages(textBlocks) }
+              CompositionLocalProvider(LocalCodeCopySurface provides CodeCopySurface.Chat, LocalAgentMessageImages provides agentImages) {
                 for (block in textBlocks) MarkdownView(block, baseSize = 15, mentions = isUser, teammates = message.teammates)
               }
             }

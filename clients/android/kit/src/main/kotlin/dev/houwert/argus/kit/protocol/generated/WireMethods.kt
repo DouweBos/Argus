@@ -535,6 +535,16 @@ object MethodsTypes {
   )
 
   @Serializable
+  data class AgentsLocalImageParams(
+    @SerialName("agent_id") val agentId: String? = null,
+    @SerialName("session_id") val sessionId: String? = null,
+    @SerialName("repo_root") val repoRoot: String? = null,
+    @SerialName("path") val path: String,
+    @SerialName("offset") val offset: Long? = null,
+    @SerialName("version") val version: String? = null,
+  )
+
+  @Serializable
   @JvmInline
   value class AgentsMcpServerParamsAction(val rawValue: String) {
     override fun toString(): String = rawValue
@@ -4364,6 +4374,8 @@ object Methods {
   object AgentsLimitHandoff : RemoteCommand<MethodsTypes.AgentsLimitHandoffParams, MethodsTypes.AgentsLimitHandoffResult>("agents.limit_handoff", "control", serializer(), serializer())
 
   object AgentsList : RemoteCommand<MethodsTypes.AgentsListParams, MethodsTypes.AgentsListResult>("agents.list", "control", serializer(), serializer())
+
+  object AgentsLocalImage : RemoteCommand<MethodsTypes.AgentsLocalImageParams, LocalImageChunk>("agents.local_image", "control", serializer(), serializer())
 
   object AgentsMcpServer : RemoteCommand<MethodsTypes.AgentsMcpServerParams, MethodsTypes.AgentsMcpServerResult>("agents.mcp_server", "control", serializer(), serializer())
 

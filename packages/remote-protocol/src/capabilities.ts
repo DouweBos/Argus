@@ -111,6 +111,7 @@ export const REMOTE_METHODS = {
   "agents.stopped_image": "monitor",
   /** A chat image by sha256: no more than reading the chat that shows it. */
   "agents.chat_image": "monitor",
+  "agents.local_image": "monitor",
   /** Search the saved chats' titles and message text. */
   "agents.history_search": "monitor",
   /** Delete a saved chat from the project's history. */

@@ -1,6 +1,10 @@
 package dev.houwert.argus.ui.transcript
 
 import dev.houwert.argus.core.images.ChatImage
+import dev.houwert.argus.core.images.ChatImageCache
+import dev.houwert.argus.core.images.ChatImageFetcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import dev.houwert.argus.core.transcript.FileLinks
 import dev.houwert.argus.core.transcript.WorkLog
 import dev.houwert.argus.kit.protocol.ProtocolJson
@@ -71,6 +75,23 @@ class ImageViewerTest {
     assertNull(viewer.positionLabel)
     assertFalse(viewer.next())
     assertEquals("only", viewer.current)
+  }
+
+  @Test
+  fun agentMessageImagesOpenTheViewerPagingAcrossTheMessage() {
+    val text = "Before:\n\n![a](/w/a.png)\n\n```md\n![x](/w/x.png)\n```\n\nSee ![y](/w/y.png) inline.\n\n![b](/w/b.png) ![c](/w/c.png)"
+    val images = agentMessageImages(listOf(text))
+    assertEquals(listOf("/w/a.png", "/w/b.png", "/w/c.png"), images.map { it.localPath })
+    val cache = ChatImageCache(CoroutineScope(Dispatchers.Unconfined), object : ChatImageFetcher {
+      override suspend fun chunk(agentKey: String, sha256: String, offset: Long) = error("unused")
+      override suspend fun byId(agentKey: String, imageId: String) = error("unused")
+    })
+    val viewer = ImageViewerState()
+    openImageViewer(viewer, cache, "agent", images, images[1])
+    assertEquals("2 of 3", viewer.positionLabel)
+    assertTrue(viewer.next())
+    assertEquals("/w/c.png", cache.ref("agent", viewer.current!!).localPath)
+    assertEquals("c.png", ImageViewerItem(viewer.current!!, null).fileName)
   }
 
   @Test

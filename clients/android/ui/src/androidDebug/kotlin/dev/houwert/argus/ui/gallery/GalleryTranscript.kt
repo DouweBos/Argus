@@ -95,6 +95,7 @@ internal fun TranscriptGalleryPage() {
   }
   AssistantChangesStory()
   TranscriptImageStories()
+  AgentImageStories()
   McpAppStory(host, AGENT)
   TeammateMentionsTranscriptStory()
   val scope = rememberCoroutineScope()

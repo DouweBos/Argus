@@ -37,6 +37,20 @@ enum TranscriptMarkdown {
         parts.append(.code(language: nil, text: table(columns: columns, rows: rows)))
         continue
       }
+      // A line of only images an agent shows by path: drawn in its place.
+      if case .paragraph(let text) = block, let segments = AgentImageLine.segments(text) {
+        for segment in segments {
+          switch segment {
+          case .text(let text):
+            if prose.length > 0 { prose.append(NSAttributedString(string: "\n")) }
+            prose.append(render(.paragraph(text)))
+          case .images(let images, let line):
+            flush()
+            parts.append(.images(images, line: line))
+          }
+        }
+        continue
+      }
       if prose.length > 0 { prose.append(NSAttributedString(string: "\n")) }
       prose.append(render(block))
     }
@@ -278,7 +292,12 @@ enum TranscriptMarkdown {
       if intent.contains(.strikethrough) {
         attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
       }
-      if let link = run.link { attributes[.link] = link }
+      if let link = run.link {
+        attributes[.link] = link
+      } else if let url = run.imageURL, ["http", "https"].contains(url.scheme?.lowercased()) {
+        // A web image stays a link, never loaded.
+        attributes[.link] = url
+      }
       out.append(NSAttributedString(string: String(parsed[run.range].characters), attributes: attributes))
     }
     if pillURL != nil { out.append(pillPad(url: pillURL, base: base)) }
@@ -354,11 +373,14 @@ final class TranscriptRendered {
     case code(language: String?, text: NSAttributedString)
     /// A Mermaid diagram, drawn; its source is what find and copy see.
     case diagram(source: String)
+    /// A line of images an agent shows by path, drawn; the line as written is what find and copy see.
+    case images([MarkdownImageLine.Image], line: String)
 
     var text: NSAttributedString {
       switch self {
       case .prose(let text), .code(_, let text): text
       case .diagram(let source): NSAttributedString(string: source)
+      case .images(_, let line): NSAttributedString(string: line)
       }
     }
   }
@@ -388,6 +410,11 @@ final class TranscriptRendered {
   /// Whether a part's height waits on a diagram drawing.
   var hasDiagram: Bool {
     parts.contains { if case .diagram = $0 { true } else { false } }
+  }
+
+  /// Every image the message's lines show, in order: the viewer pages across them.
+  lazy var images: [MarkdownImageLine.Image] = parts.flatMap { part -> [MarkdownImageLine.Image] in
+    if case .images(let images, _) = part { images } else { [] }
   }
 }
 

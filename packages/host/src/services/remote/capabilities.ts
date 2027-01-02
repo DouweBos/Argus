@@ -127,6 +127,7 @@ import {
 import { agentRepoRoot, chatImage } from "../agent/chatImages";
 import { agentContextWindow } from "../agent/contextWindow";
 import { showsPaused } from "../agent/lifecycleState";
+import { localImage } from "../agent/localImages";
 import { agentMcpControl } from "../agent/mcpControl";
 import { agentMcpStatus } from "../agent/mcpStatus";
 import {
@@ -1450,6 +1451,36 @@ const HANDLERS: Record<RemoteMethod, Handler> = {
         e === "Invalid image sha256" ? "bad_request" : "not_found",
         String(e),
       );
+    }
+  },
+
+  "agents.local_image": async (params, ctx) => {
+    const p = parse("agents.local_image", params);
+    if (!p.agent_id && !p.session_id && !p.repo_root) {
+      throw new GatewayError(
+        "bad_request",
+        "agent_id, session_id or repo_root is required",
+      );
+    }
+    if (!p.agent_id && !p.session_id && p.repo_root) {
+      requireKnownHistoryRoot(p.repo_root);
+    }
+    try {
+      return localImage(
+        {
+          agentId: p.agent_id,
+          sessionId: p.session_id,
+          repoRoot: p.repo_root,
+          // A guest only gets paths its agent names in the chat it can read.
+          onlyShown: Boolean(ctx.scope),
+        },
+        p.path,
+        p.offset,
+        p.version,
+        "remote",
+      );
+    } catch (e) {
+      throw new GatewayError("not_found", (e as Error).message);
     }
   },
 

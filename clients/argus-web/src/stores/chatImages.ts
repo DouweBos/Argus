@@ -13,6 +13,7 @@ import {
   cacheStorageImageStore,
   chatImageKey,
   imageSizeBucket,
+  localImageKey,
 } from "@argus/client-core";
 import { RemoteError } from "@argus/remote-client";
 import { request } from "../lib/request";
@@ -33,6 +34,20 @@ function transport() {
 
 export const chatImages = new ChatImageCache({
   loader: {
+    local: (scope, path, offset, version) =>
+      request(
+        transport(),
+        "agents.local_image",
+        {
+          ...("agentId" in scope
+            ? { agent_id: scope.agentId }
+            : { repo_root: scope.repoRoot }),
+          path,
+          ...(offset > 0 ? { offset } : {}),
+          ...(version ? { version } : {}),
+        },
+        { timeoutMs: CHUNK_TIMEOUT_MS, background: true },
+      ),
     chunk: (scope, sha256, offset) =>
       request(
         transport(),
@@ -66,11 +81,12 @@ export const chatImages = new ChatImageCache({
           ),
   },
   persistent: cacheStorageImageStore(),
-  onFailure: ({ reason, retry, bytes }) =>
+  onFailure: ({ reason, retry, bytes, source }) =>
     capture("web_image_fetch_failed", {
       reason,
       retry,
       size_bucket: imageSizeBucket(bytes),
+      source,
     }),
 });
 
@@ -113,6 +129,39 @@ export function useChatImage(
   ref: ChatImageRef,
 ): ChatImageView {
   return useChatImages(scope, [ref])[0] as ChatImageView;
+}
+
+/** An image file an agent shows by path, as a view draws it. */
+export interface LocalImageView {
+  path: string;
+  state: ChatImageState | undefined;
+  load: () => void;
+  retry: () => void;
+}
+
+/** Each path's state, re-rendering as any of them loads, fails or changes. */
+export function useLocalImages(
+  scope: ChatImageScope,
+  paths: readonly string[],
+): LocalImageView[] {
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  const keys = paths.map((p) => localImageKey(scope, p));
+  const joined = keys.join("\n");
+  useEffect(() => {
+    const offs = joined
+      .split("\n")
+      .filter(Boolean)
+      .map((k) => chatImages.subscribe(k, bump));
+
+    return () => offs.forEach((off) => off());
+  }, [joined]);
+
+  return paths.map((path, i) => ({
+    path,
+    state: chatImages.state(keys[i] as string),
+    load: () => chatImages.loadLocal(scope, path),
+    retry: () => chatImages.retryLocal(scope, path),
+  }));
 }
 
 /** Signing out or switching computers: nothing of the last one stays in memory. */

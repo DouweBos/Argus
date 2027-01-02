@@ -17,6 +17,7 @@ export * from "./automations/teammateOrigin";
 export * from "./baseBranch";
 export * from "./chatHistory";
 export * from "./chatImageDiskCache";
+export * from "./agentImageLine";
 export * from "./chatImages";
 export * from "./composerDraftSync";
 export * from "./design/designViewer";

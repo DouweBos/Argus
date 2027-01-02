@@ -37,8 +37,23 @@ export interface ChatImageChunk {
   offset: number;
 }
 
+/** One `agents.local_image` answer: a piece of an image file an agent shows by path. */
+export interface LocalImageChunk extends ChatImageChunk {
+  /** Changes with the file's mtime and size. */
+  version: string;
+  /** The `version` asked with still matches: no data. */
+  unchanged?: boolean;
+}
+
 /** The calls the cache makes; the web client wires them to its transport. */
 export interface ChatImageLoader {
+  /** An image file an agent shows in its message; `version` is what the cache holds. */
+  local?: (
+    scope: ChatImageScope,
+    path: string,
+    offset: number,
+    version?: string,
+  ) => Promise<LocalImageChunk>;
   chunk: (
     scope: ChatImageScope,
     sha256: string,
@@ -66,6 +81,8 @@ export interface ImageUrlFactory {
 
 export interface ChatImageFailureInfo {
   reason: Exclude<ChatImageFailure, "host">;
+  /** A chat image by reference, or a file an agent showed in its message. */
+  source: "agent_message" | "chat";
   /** It failed again after the user's Retry. */
   retry: boolean;
   bytes?: number;
@@ -91,6 +108,11 @@ function scopeKey(scope: ChatImageScope): string {
   return "agentId" in scope
     ? `agent:${scope.agentId}`
     : `chat:${scope.repoRoot}:${scope.historyId}`;
+}
+
+/** An image file an agent shows by path: the file's current version is kept with it. */
+export function localImageKey(scope: ChatImageScope, path: string): string {
+  return `local:${scopeKey(scope)}:${path}`;
 }
 
 /** The cache key: the sha256 when there is one, else the scope and image id. */
@@ -166,6 +188,8 @@ interface MemoryEntry {
   size: number;
   /** Seeded from the device itself: never evicted while the chat holds it. */
   pinned: boolean;
+  /** A local file's version, rechecked each time it's shown again. */
+  version?: string;
 }
 
 interface Job {
@@ -173,6 +197,8 @@ interface Job {
   scope: ChatImageScope;
   ref: ChatImageRef;
   retry: boolean;
+  /** Set for an image file an agent shows by path. */
+  path?: string;
 }
 
 export class ChatImageCache {
@@ -189,6 +215,7 @@ export class ChatImageCache {
   private readonly listeners = new Map<string, Set<() => void>>();
   private readonly queue: Job[] = [];
   private running = 0;
+  private readonly rechecking = new Set<string>();
 
   constructor(options: ChatImageCacheOptions) {
     this.loader = options.loader;
@@ -222,6 +249,33 @@ export class ChatImageCache {
       return;
     }
     this.start({ key, scope, ref, retry: false });
+  }
+
+  /**
+   * An image file an agent shows by path. Held already, it's rechecked with
+   * the host: a file that changed since is fetched again and replaces it.
+   */
+  loadLocal(scope: ChatImageScope, path: string): void {
+    const key = localImageKey(scope, path);
+    const entry = this.memory.get(key);
+    if (entry) {
+      this.touch(key, entry);
+      this.recheck(key, scope, path, entry.version);
+
+      return;
+    }
+    if (this.inflight.has(key)) {
+      return;
+    }
+    this.start({ key, scope, ref: localRef(path), retry: false, path });
+  }
+
+  retryLocal(scope: ChatImageScope, path: string): void {
+    const key = localImageKey(scope, path);
+    if (this.memory.has(key) || this.inflight.get(key)?.status === "loading") {
+      return;
+    }
+    this.start({ key, scope, ref: localRef(path), retry: true, path });
   }
 
   retry(scope: ChatImageScope, ref: ChatImageRef): void {
@@ -297,14 +351,53 @@ export class ChatImageCache {
     }
   }
 
+  private recheck(
+    key: string,
+    scope: ChatImageScope,
+    path: string,
+    version: string | undefined,
+  ): void {
+    if (this.rechecking.has(key) || !this.loader.local) {
+      return;
+    }
+    this.rechecking.add(key);
+    this.fetchLocal(scope, path, version)
+      .then((fetched) => {
+        if (fetched && this.memory.has(key)) {
+          this.replace(key, fetched);
+        }
+      })
+      // The image shown stays; the next showing checks again.
+      .catch(() => {})
+      .finally(() => this.rechecking.delete(key));
+  }
+
+  private replace(
+    key: string,
+    { bytes, mediaType, version }: LocalFetch,
+  ): void {
+    const old = this.memory.get(key);
+    if (old) {
+      this.memory.delete(key);
+      this.memoryBytes -= old.size;
+      this.urls.revoke(old.url);
+    }
+    this.insert(key, this.urls.create(bytes, mediaType), bytes.length, version);
+  }
+
   private async run(job: Job): Promise<void> {
     try {
-      const { bytes, mediaType } = await this.fetch(job);
+      const { bytes, mediaType, version } = await this.fetch(job);
       if (this.inflight.get(job.key)?.status !== "loading") {
         return;
       }
       this.inflight.delete(job.key);
-      this.insert(job.key, this.urls.create(bytes, mediaType), bytes.length);
+      this.insert(
+        job.key,
+        this.urls.create(bytes, mediaType),
+        bytes.length,
+        version,
+      );
     } catch (error) {
       if (this.inflight.get(job.key)?.status !== "loading") {
         return;
@@ -313,14 +406,27 @@ export class ChatImageCache {
       this.inflight.set(job.key, { status: "failed", reason });
       this.notify(job.key);
       if (reason !== "host") {
-        this.onFailure?.({ reason, retry: job.retry, bytes: job.ref.bytes });
+        this.onFailure?.({
+          reason,
+          retry: job.retry,
+          bytes: job.ref.bytes,
+          source: job.path ? "agent_message" : "chat",
+        });
       }
     }
   }
 
   private async fetch(
     job: Job,
-  ): Promise<{ bytes: Uint8Array; mediaType: string }> {
+  ): Promise<{ bytes: Uint8Array; mediaType: string; version?: string }> {
+    if (job.path) {
+      const fetched = await this.fetchLocal(job.scope, job.path);
+      if (!fetched) {
+        throw new DecodeError("unchanged without a version");
+      }
+
+      return fetched;
+    }
     const sha = job.key.startsWith("sha:") ? job.key.slice(4) : null;
     if (!sha) {
       const { data, media_type } = await this.loader.byId(
@@ -371,8 +477,60 @@ export class ChatImageCache {
     return { bytes: out ?? new Uint8Array(0), mediaType };
   }
 
-  private insert(key: string, url: string, size: number): void {
-    this.memory.set(key, { url, size, pinned: false });
+  /** The file in pieces, or null when `version` still matches it. */
+  private async fetchLocal(
+    scope: ChatImageScope,
+    path: string,
+    version?: string,
+  ): Promise<LocalFetch | null> {
+    const local = this.loader.local;
+    if (!local) {
+      throw Object.assign(new Error("unsupported"), { code: "unsupported" });
+    }
+    let out: Uint8Array | null = null;
+    let total = 0;
+    let offset = 0;
+    let mediaType = "";
+    let current = version;
+    do {
+      const chunk = await local(scope, path, offset, current);
+      if (chunk.unchanged && offset === 0) {
+        return null;
+      }
+      if (out === null) {
+        total = chunk.bytes;
+        mediaType = chunk.media_type;
+        current = chunk.version;
+        out = new Uint8Array(total);
+      }
+      const part = decodeOrThrow(chunk.data);
+      if (
+        chunk.offset !== offset ||
+        chunk.bytes !== total ||
+        chunk.version !== current ||
+        offset + part.length > total ||
+        (part.length === 0 && offset < total)
+      ) {
+        throw new DecodeError("chunk out of step");
+      }
+      out.set(part, offset);
+      offset += part.length;
+    } while (offset < total);
+
+    return {
+      bytes: out ?? new Uint8Array(0),
+      mediaType,
+      version: current ?? "",
+    };
+  }
+
+  private insert(
+    key: string,
+    url: string,
+    size: number,
+    version?: string,
+  ): void {
+    this.memory.set(key, { url, size, pinned: false, version });
     this.memoryBytes += size;
     this.evict(key);
     this.notify(key);
@@ -402,6 +560,16 @@ export class ChatImageCache {
   private notify(key: string): void {
     this.listeners.get(key)?.forEach((l) => l());
   }
+}
+
+interface LocalFetch {
+  bytes: Uint8Array;
+  mediaType: string;
+  version: string;
+}
+
+function localRef(path: string): ChatImageRef {
+  return { image_id: `local:${path}`, media_type: "image/*" };
 }
 
 function decodeOrThrow(data: string): Uint8Array {

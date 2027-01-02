@@ -32,6 +32,11 @@ export const FailedUnsized: Story = {
   args: { status: "failed", onRetry: () => {} },
 };
 
+/** An image an agent showed that the computer won't serve: no Retry. */
+export const Unavailable: Story = {
+  args: { status: "unavailable" },
+};
+
 /** A message attachment's 32 px thumbnail: the icon is the Retry button. */
 export const CompactStates: Story = {
   render: () => (

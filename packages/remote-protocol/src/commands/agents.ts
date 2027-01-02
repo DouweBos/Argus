@@ -7,6 +7,7 @@ import {
   ChatHistoryEntry,
   ChatHistorySearchResult,
   ChatImageChunk,
+  LocalImageChunk,
   Checkpoint,
   ImageAttachment,
   LineAttribution,
@@ -220,6 +221,19 @@ export const AGENT_COMMANDS = {
       offset: z.number().int().nonnegative().optional(),
     }),
     result: ChatImageChunk,
+  },
+  /** An image file an agent shows in its message by absolute path; see `agents.local_image`. */
+  local_image_get: {
+    tier: "monitor",
+    params: z.object({
+      agentId: z.string().optional(),
+      sessionId: z.string().optional(),
+      repoRoot: z.string().optional(),
+      path: z.string(),
+      offset: z.number().int().nonnegative().optional(),
+      version: z.string().optional(),
+    }),
+    result: LocalImageChunk,
   },
   /** A chat as a Markdown or JSON file: an open tab by `agentId`, or a saved one by `repoRoot` + `historyId`. */
   export_chat: {

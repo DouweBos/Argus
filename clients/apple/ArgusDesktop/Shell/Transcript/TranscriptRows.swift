@@ -128,6 +128,7 @@ struct TranscriptMessageRow: View, Equatable {
       rendered: text, unit: message.id, highlights: model.hitsByUnit[unit] ?? [], current: current,
       revealToken: current == nil ? 0 : model.pendingReveal, fills: fills,
       diagramsDrawn: text.hasDiagram ? MermaidRenders.shared.count : 0,
+      agentKey: isUser ? nil : agentKey, imagesChanged: text.images.isEmpty ? 0 : host.chatImages.localRevision,
       onRevealed: { model.revealedToken = $0 }, messageMenu: menuItems
     )
   }

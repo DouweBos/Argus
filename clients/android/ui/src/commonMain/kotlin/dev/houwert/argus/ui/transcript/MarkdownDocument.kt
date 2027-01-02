@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import dev.houwert.argus.core.files.FilePreviewKind
-import dev.houwert.argus.core.files.MarkdownImageLine
+import dev.houwert.argus.kit.util.MarkdownImageLine
 import dev.houwert.argus.core.files.MarkdownTarget
 import dev.houwert.argus.ui.components.FlowRow
 import dev.houwert.argus.ui.images.RemoteImages

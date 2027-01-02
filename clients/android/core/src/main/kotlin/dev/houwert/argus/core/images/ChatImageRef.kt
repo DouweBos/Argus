@@ -2,11 +2,13 @@ package dev.houwert.argus.core.images
 
 import dev.houwert.argus.kit.protocol.generated.RemoteImageRef
 import dev.houwert.argus.kit.protocol.generated.RemoteToolResultBlockImage
+import dev.houwert.argus.kit.net.TransportException
 import java.util.Base64
 
 /**
  * A transcript image as the computer describes it. [sha256], [bytes] and the size come from hosts
  * that keep images by reference; without a sha256 the image is fetched by [imageId] instead.
+ * [localPath] is a file an agent shows in its message by path, fetched with `agents.local_image`.
  */
 data class ChatImageRef(
   val imageId: String,
@@ -15,6 +17,7 @@ data class ChatImageRef(
   val bytes: Long? = null,
   val width: Int? = null,
   val height: Int? = null,
+  val localPath: String? = null,
 ) {
   /** Width over height, when the computer said both. */
   val aspectRatio: Float?
@@ -28,6 +31,15 @@ data class ChatImageRef(
   val validSha256: String? get() = sha256?.takeIf(ChatImageCache::isValidSha256)
 
   companion object {
+    private const val LOCAL_PREFIX = "local:"
+
+    /** A file an agent shows by path; its id carries the path, so the viewer can page by id. */
+    fun local(path: String) = ChatImageRef("$LOCAL_PREFIX$path", localPath = path)
+
+    /** The ref an id stands for when nothing registered one: a local path's, or one fetched by id. */
+    fun forId(imageId: String) =
+      if (imageId.startsWith(LOCAL_PREFIX)) local(imageId.removePrefix(LOCAL_PREFIX)) else ChatImageRef(imageId)
+
     fun of(ref: RemoteImageRef) =
       ChatImageRef(ref.imageId, ref.mediaType, ref.sha256, ref.bytes, ref.width?.toInt(), ref.height?.toInt())
 
@@ -36,8 +48,8 @@ data class ChatImageRef(
   }
 }
 
-/** An image's bytes and type. */
-class ChatImage(val bytes: ByteArray, val mediaType: String) {
+/** An image's bytes and type; [version] is a local file's mtime and size as the computer reported them. */
+class ChatImage(val bytes: ByteArray, val mediaType: String, val version: String? = null) {
   companion object {
     /** `data:<mime>;base64,…`; a bare `…,<base64>` reads as PNG. */
     fun fromDataUri(uri: String): ChatImage? {
@@ -68,11 +80,16 @@ sealed interface ChatImageState {
   class Loaded(val image: ChatImage) : ChatImageState
   /** [reason] is null when the computer refused it (gone, or not a valid image). */
   data class Failed(val reason: ChatImageFailure.Reason?) : ChatImageState
+  /** A file an agent showed that the computer won't serve (missing, outside its folders, not an image, too large); no Retry. */
+  data object Unavailable : ChatImageState
 }
 
 /** A fetch that failed where the computer couldn't see it, for telemetry. */
-data class ChatImageFailure(val reason: Reason, val retry: Boolean, val sizeBucket: String) {
+data class ChatImageFailure(val reason: Reason, val retry: Boolean, val sizeBucket: String, val source: Source = Source.Chat) {
   enum class Reason(val wire: String) { Timeout("timeout"), Connection("connection"), Decode("decode") }
+
+  /** A chat image by reference, or a file an agent showed in its message by path. */
+  enum class Source(val wire: String) { Chat("chat"), AgentMessage("agent_message") }
 
   companion object {
     fun sizeBucket(bytes: Long?): String = when {
@@ -95,7 +112,23 @@ interface ChatImageFetcher {
   /** `agents.image` / `agents.stopped_image`: the whole image by its transcript id. */
   suspend fun byId(agentKey: String, imageId: String): Encoded
 
+  /**
+   * `agents.local_image`: the file at [path] from [offset]. [version] is what the caller holds: at 0 a
+   * match answers [LocalChunk.unchanged], past 0 a change is refused. Refusals throw a gateway error.
+   */
+  suspend fun local(agentKey: String, path: String, offset: Long, version: String?): LocalChunk =
+    throw TransportException.Unsupported("agents.local_image", null)
+
   class Chunk(val data: String, val mediaType: String, val totalBytes: Long)
+
+  class LocalChunk(
+    val data: String,
+    val mediaType: String,
+    val totalBytes: Long,
+    val offset: Long,
+    val version: String,
+    val unchanged: Boolean = false,
+  )
 
   class Encoded(val data: String, val mediaType: String)
 }

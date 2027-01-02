@@ -1685,6 +1685,43 @@ extension ArgusProtocol {
       }
     }
 
+    public struct AgentsLocalImageParams: Codable, Sendable {
+      public var agentId: String?
+      public var sessionId: String?
+      public var repoRoot: String?
+      public var path: String
+      public var offset: Int?
+      public var version: String?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agent_id"
+        case sessionId = "session_id"
+        case repoRoot = "repo_root"
+        case path = "path"
+        case offset = "offset"
+        case version = "version"
+      }
+
+      public init(agentId: String? = nil, sessionId: String? = nil, repoRoot: String? = nil, path: String, offset: Int? = nil, version: String? = nil) {
+        self.agentId = agentId
+        self.sessionId = sessionId
+        self.repoRoot = repoRoot
+        self.path = path
+        self.offset = offset
+        self.version = version
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(agentId, forKey: .agentId)
+        try c.encodeIfPresent(sessionId, forKey: .sessionId)
+        try c.encodeIfPresent(repoRoot, forKey: .repoRoot)
+        try c.encode(path, forKey: .path)
+        try c.encodeIfPresent(offset, forKey: .offset)
+        try c.encodeIfPresent(version, forKey: .version)
+      }
+    }
+
     public struct AgentsMcpServerParamsAction: RawRepresentable, Codable, Hashable, Sendable {
       public var rawValue: String
       public init(rawValue: String) { self.rawValue = rawValue }
@@ -14072,6 +14109,12 @@ extension ArgusProtocol {
       public typealias Params = ArgusProtocol.MethodsTypes.AgentsListParams
       public typealias Result = ArgusProtocol.MethodsTypes.AgentsListResult
       public static let name = "agents.list"
+    }
+
+    public enum AgentsLocalImage: RemoteCommand {
+      public typealias Params = ArgusProtocol.MethodsTypes.AgentsLocalImageParams
+      public typealias Result = ArgusProtocol.LocalImageChunk
+      public static let name = "agents.local_image"
     }
 
     public enum AgentsMcpServer: RemoteCommand {

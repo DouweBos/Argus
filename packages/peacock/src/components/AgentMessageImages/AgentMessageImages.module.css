@@ -1,0 +1,12 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: var(--space-2) 0;
+}
+
+/* Beats ToolResultImage's own cap: images in a message sit shorter. */
+.row img {
+  max-height: 220px;
+}

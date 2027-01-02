@@ -3,7 +3,6 @@ package dev.houwert.argus.core.images
 import dev.houwert.argus.kit.net.TransportException
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -20,7 +19,8 @@ import kotlinx.serialization.SerializationException
 /**
  * Transcript images, fetched when a view asks and kept by sha256: a bounded memory LRU over a
  * bounded disk LRU (once [useDisk] names a folder), so the same screenshot in two chats is fetched once.
- * Images without a sha256 (older hosts) are fetched by id and kept in memory only. Thread-safe.
+ * Images without a sha256 (older hosts) are fetched by id and kept in memory only, as are files an
+ * agent shows by path, which [revalidate] checks against the file as it is now. Thread-safe.
  */
 class ChatImageCache(
   private val scope: CoroutineScope,
@@ -47,8 +47,9 @@ class ChatImageCache(
     disk = DiskStore(dir, diskLimit)
   }
 
-  /** The cache key: the sha256, or the agent and id for an image without one. */
-  fun key(agentKey: String, ref: ChatImageRef): String = ref.validSha256 ?: idKey(agentKey, ref.imageId)
+  /** The cache key: the agent and path of a local file, the sha256, or the agent and id for an image without one. */
+  fun key(agentKey: String, ref: ChatImageRef): String =
+    ref.localPath?.let { localKey(agentKey, it) } ?: ref.validSha256 ?: idKey(agentKey, ref.imageId)
 
   fun state(agentKey: String, ref: ChatImageRef): StateFlow<ChatImageState> = synchronized(lock) {
     flowFor(agentKey, ref).asStateFlow()
@@ -64,6 +65,21 @@ class ChatImageCache(
 
   fun retry(agentKey: String, ref: ChatImageRef) = start(agentKey, ref, retry = true)
 
+  /**
+   * A local file shown again: ask the computer whether it changed since, keeping the image meanwhile.
+   * Unchanged keeps it, new bytes replace it, a refusal (the file is gone) makes it [ChatImageState.Unavailable].
+   */
+  fun revalidate(agentKey: String, ref: ChatImageRef) {
+    if (ref.localPath == null) return
+    val key = key(agentKey, ref)
+    val job = synchronized(lock) {
+      val held = (flowFor(agentKey, ref).value as? ChatImageState.Loaded)?.image ?: return
+      if (key in inFlight) return
+      scope.launch(start = CoroutineStart.LAZY) { fetch(agentKey, ref, key, retry = false, held) }.also { inFlight[key] = it }
+    }
+    job.start()
+  }
+
   /** The bytes came but don't decode as an image: forget them and show the failure. */
   fun markUndecodable(agentKey: String, ref: ChatImageRef) {
     val key = key(agentKey, ref)
@@ -72,7 +88,7 @@ class ChatImageCache(
       states[key]?.value = ChatImageState.Failed(ChatImageFailure.Reason.Decode)
     }
     ref.validSha256?.let { sha -> scope.launch(io) { disk?.remove(sha) } }
-    onFetchFailed(ChatImageFailure(ChatImageFailure.Reason.Decode, retry = false, ChatImageFailure.sizeBucket(ref.bytes)))
+    onFetchFailed(ChatImageFailure(ChatImageFailure.Reason.Decode, retry = false, ChatImageFailure.sizeBucket(ref.bytes), source(ref)))
   }
 
   fun register(agentKey: String, images: List<ChatImageRef>) = synchronized(lock) {
@@ -80,7 +96,7 @@ class ChatImageCache(
   }
 
   /** The ref a transcript image id was [register]ed with, or one that fetches by id. */
-  fun ref(agentKey: String, imageId: String): ChatImageRef = synchronized(lock) { refs[idKey(agentKey, imageId)] } ?: ChatImageRef(imageId)
+  fun ref(agentKey: String, imageId: String): ChatImageRef = synchronized(lock) { refs[idKey(agentKey, imageId)] } ?: ChatImageRef.forId(imageId)
 
   /** An attachment this device already has, shown before any round trip. */
   fun seed(agentKey: String, imageId: String, image: ChatImage) = synchronized(lock) {
@@ -114,16 +130,17 @@ class ChatImageCache(
     val job = synchronized(lock) {
       val flow = flowFor(agentKey, ref)
       if (flow.value is ChatImageState.Loaded || key in inFlight) return
-      if (flow.value is ChatImageState.Failed && !retry) return
+      if ((flow.value is ChatImageState.Failed || flow.value is ChatImageState.Unavailable) && !retry) return
       flow.value = ChatImageState.Loading
       scope.launch(start = CoroutineStart.LAZY) { fetch(agentKey, ref, key, retry) }.also { inFlight[key] = it }
     }
     job.start()
   }
 
-  private suspend fun fetch(agentKey: String, ref: ChatImageRef, key: String, retry: Boolean) {
+  /** With [held], a revalidation: failing to reach the computer keeps showing it. */
+  private suspend fun fetch(agentKey: String, ref: ChatImageRef, key: String, retry: Boolean, held: ChatImage? = null) {
     val result = try {
-      Result.success(withContext(io) { resolve(agentKey, ref) })
+      Result.success(withContext(io) { ref.localPath?.let { fetchLocalImage(fetcher, agentKey, it, held) } ?: resolve(agentKey, ref) })
     } catch (e: CancellationException) {
       synchronized(lock) {
         inFlight.remove(key)
@@ -138,16 +155,26 @@ class ChatImageCache(
       val flow = states.getOrPut(key) { MutableStateFlow(ChatImageState.Idle) }
       result.fold(
         onSuccess = { image ->
-          remember(key, image)
-          flow.value = ChatImageState.Loaded(image)
+          if (image !== held) {
+            remember(key, image)
+            flow.value = ChatImageState.Loaded(image)
+          }
           null
         },
         onFailure = { error ->
-          classify(error).also { flow.value = ChatImageState.Failed(it) }
+          when {
+            ref.localPath != null && (error is TransportException.Gateway || error is TransportException.Unsupported) -> {
+              memory.remove(key)?.let { memoryBytes -= it.bytes.size }
+              flow.value = ChatImageState.Unavailable
+              null
+            }
+            held != null -> null
+            else -> classify(error).also { flow.value = ChatImageState.Failed(it) }
+          }
         },
       )
     }
-    reason?.let { onFetchFailed(ChatImageFailure(it, retry, ChatImageFailure.sizeBucket(ref.bytes))) }
+    reason?.let { onFetchFailed(ChatImageFailure(it, retry, ChatImageFailure.sizeBucket(ref.bytes), source(ref))) }
   }
 
   private suspend fun resolve(agentKey: String, ref: ChatImageRef): ChatImage {
@@ -197,11 +224,10 @@ class ChatImageCache(
     else -> ChatImageFailure.Reason.Connection
   }
 
-  private fun decode(base64: String): ByteArray = try {
-    Base64.getDecoder().decode(base64)
-  } catch (e: IllegalArgumentException) {
-    throw ChatImageUndecodable("bad base64")
-  }
+  private fun decode(base64: String): ByteArray = decodeBase64(base64)
+
+  private fun source(ref: ChatImageRef) =
+    if (ref.localPath != null) ChatImageFailure.Source.AgentMessage else ChatImageFailure.Source.Chat
 
   companion object {
     const val MEMORY_LIMIT = 64L * 1024 * 1024
@@ -214,6 +240,8 @@ class ChatImageCache(
     fun isValidSha256(value: String) = SHA256.matches(value)
 
     private fun idKey(agentKey: String, imageId: String) = "$ID_PREFIX$agentKey\u0000$imageId"
+
+    private fun localKey(agentKey: String, path: String) = "local:$agentKey\u0000$path"
   }
 }
 

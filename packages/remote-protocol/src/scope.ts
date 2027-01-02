@@ -123,6 +123,8 @@ export const METHOD_SCOPE: Record<RemoteMethod, ScopeRule> = {
   "agents.image": agent(),
   // A guest names its agent; the host serves only images that agent's chat shows.
   "agents.chat_image": agent(),
+  // Only paths the guest's agent names in its own messages (checked host-side).
+  "agents.local_image": agent(),
   "agents.capabilities": agent(),
   "agents.send": agent(),
   "agents.interrupt": agent(),

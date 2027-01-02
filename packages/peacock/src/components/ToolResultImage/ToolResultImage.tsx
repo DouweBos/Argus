@@ -56,7 +56,7 @@ export function ToolResultImage({
       <ImagePlaceholder
         className={`${styles.placeholder} ${className ?? ""}`}
         height={height}
-        status={status === "failed" ? "failed" : "loading"}
+        status={status === "loaded" ? "loading" : status}
         width={width}
         onRetry={onRetry}
         onVisible={onVisible}

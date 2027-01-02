@@ -24,6 +24,11 @@ final class TranscriptMessageTextView: NSView {
   private var proseViews: [TranscriptProseView] = []
   private var codeViews: [TranscriptCodeBlockView] = []
   private var diagramViews: [TranscriptDiagramView] = []
+  private var imageViews: [TranscriptImageLineView] = []
+  /// For image lines: the agent and the pane's environment. Without it they hold their placeholder's height, empty.
+  var imageContext: TranscriptImageContext? {
+    didSet { if let rendered, !rendered.images.isEmpty { rebuild(rendered) } }
+  }
   /// The part views in order, prose or code.
   private var partViews: [NSView] = []
   var lastReveal = 0
@@ -64,6 +69,7 @@ final class TranscriptMessageTextView: NSView {
     var prose = 0
     var code = 0
     var diagram = 0
+    var image = 0
     var views: [NSView] = []
     for part in rendered.parts {
       switch part {
@@ -98,6 +104,11 @@ final class TranscriptMessageTextView: NSView {
         diagramViews[diagram].setContent(source)
         views.append(diagramViews[diagram])
         diagram += 1
+      case .images(let images, _):
+        if image == imageViews.count { imageViews.append(TranscriptImageLineView()) }
+        imageViews[image].setContent(images, siblings: rendered.images, context: imageContext)
+        views.append(imageViews[image])
+        image += 1
       }
     }
     for view in partViews where !views.contains(where: { $0 === view }) { view.removeFromSuperview() }
@@ -111,7 +122,7 @@ final class TranscriptMessageTextView: NSView {
     var y: CGFloat = 0
     for (index, (part, view)) in zip(rendered.parts, partViews).enumerated() {
       if index > 0 { y += Self.gap }
-      let height = Self.height(of: part, width: bounds.width)
+      let height = Self.height(of: part, width: bounds.width, images: imageContext)
       view.frame = NSRect(x: 0, y: y, width: bounds.width, height: height)
       y += height
     }
@@ -119,12 +130,14 @@ final class TranscriptMessageTextView: NSView {
 
   // MARK: Measuring
 
-  static func height(of rendered: TranscriptRendered, width: CGFloat) -> CGFloat {
-    let parts = rendered.parts.map { height(of: $0, width: width) }
+  static func height(of rendered: TranscriptRendered, width: CGFloat, images: TranscriptImageContext? = nil) -> CGFloat {
+    let parts = rendered.parts.map { height(of: $0, width: width, images: images) }
     return parts.reduce(0, +) + gap * CGFloat(max(parts.count - 1, 0))
   }
 
-  static func height(of part: TranscriptRendered.Part, width: CGFloat) -> CGFloat {
+  static func height(
+    of part: TranscriptRendered.Part, width: CGFloat, images context: TranscriptImageContext? = nil
+  ) -> CGFloat {
     switch part {
     case .prose(let text):
       return ceil(TextMeasurer.size(of: text, width: max(width, 1)).height)
@@ -132,19 +145,25 @@ final class TranscriptMessageTextView: NSView {
       return TranscriptCodeBlockView.height(of: text, width: width)
     case .diagram(let source):
       return MainActor.assumeIsolated { TranscriptDiagramView.height(of: source, width: width) }
+    case .images(let images, _):
+      return MainActor.assumeIsolated {
+        AgentImageLayout.height(of: images, agentKey: context?.agentKey ?? "", cache: context?.cache, width: width)
+      }
     }
   }
 
   /// What SwiftUI asks of a hosted message: the proposed width when filling,
   /// else the widest line it wraps to.
-  static func size(of rendered: TranscriptRendered, forWidth proposed: CGFloat?, fills: Bool) -> CGSize {
+  static func size(
+    of rendered: TranscriptRendered, forWidth proposed: CGFloat?, fills: Bool, images: TranscriptImageContext? = nil
+  ) -> CGSize {
     guard let proposed, proposed.isFinite else {
       guard !fills else { return CGSize(width: 10_000, height: 0) }
       let widths = rendered.parts.map { part -> CGFloat in
         switch part {
         case .prose(let text): TextMeasurer.size(of: text, width: nil).width
         case .code(_, let text): TranscriptCodeBlockView.naturalWidth(of: text)
-        case .diagram: 10_000
+        case .diagram, .images: 10_000
         }
       }
       return CGSize(width: widths.max() ?? 0, height: 0)
@@ -162,11 +181,11 @@ final class TranscriptMessageTextView: NSView {
         switch part {
         case .prose(let text): TextMeasurer.size(of: text, width: width).width
         case .code(_, let text): min(TranscriptCodeBlockView.naturalWidth(of: text), width)
-        case .diagram: width
+        case .diagram, .images: width
         }
       }.max() ?? 0
     }
-    return CGSize(width: used, height: height(of: rendered, width: width))
+    return CGSize(width: used, height: height(of: rendered, width: width, images: images))
   }
 
   // MARK: Find
@@ -229,11 +248,21 @@ struct TranscriptMessageText: NSViewRepresentable {
   var fills = true
   /// Diagrams drawn so far, for a message holding one: a change asks SwiftUI for the size again.
   var diagramsDrawn = 0
+  /// The agent whose message this is, for the lines of images it shows.
+  var agentKey: String?
+  /// `ChatImageCache.localRevision` for a message with image lines: a change asks SwiftUI for the size again.
+  var imagesChanged = 0
   var onRevealed: (Int) -> Void = { _ in }
   var messageMenu: (@MainActor () -> [NSMenuItem])?
 
   @Environment(\.transcriptLinks) private var links
   @Environment(\.transcriptSelection) private var selection
+  @Environment(HostStore.self) private var host: HostStore?
+
+  private func imageContext(_ environment: EnvironmentValues) -> TranscriptImageContext? {
+    guard let agentKey, !rendered.images.isEmpty else { return nil }
+    return TranscriptImageContext(agentKey: agentKey, environment: environment, cache: host?.chatImages)
+  }
 
   func makeNSView(context: Context) -> TranscriptMessageTextView {
     TranscriptMessageTextView()
@@ -244,6 +273,7 @@ struct TranscriptMessageText: NSViewRepresentable {
     if view.selection !== selection { view.selection = selection }
     view.messageMenu = messageMenu
     view.setContent(rendered, unit: unit)
+    if let context = imageContext(context.environment) { view.imageContext = context }
     view.setHighlights(highlights, current: current)
     if revealToken != 0, revealToken != view.lastReveal, let current {
       view.lastReveal = revealToken
@@ -254,6 +284,7 @@ struct TranscriptMessageText: NSViewRepresentable {
   }
 
   func sizeThatFits(_ proposal: ProposedViewSize, nsView: TranscriptMessageTextView, context: Context) -> CGSize? {
-    TranscriptMessageTextView.size(of: rendered, forWidth: proposal.width, fills: fills)
+    TranscriptMessageTextView.size(
+      of: rendered, forWidth: proposal.width, fills: fills, images: imageContext(context.environment))
   }
 }

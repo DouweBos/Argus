@@ -196,6 +196,8 @@ export interface EventMap {
     reason: "connection" | "decode" | "timeout";
     retry: boolean;
     size_bucket: ImageSizeBucket;
+    /** A chat image, or a file an agent showed in its message. */
+    source: "agent_message" | "chat";
   };
   web_mcp_servers_opened: undefined;
   web_proposal_handled: { action: ProposalAction };

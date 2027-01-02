@@ -494,11 +494,21 @@ extension HostStore {
         }
         return try await backend.request(
           .agentsImage, LiveParams(agent_id: key, image_id: imageId), as: RemoteImageData.self)
+      },
+      local: { [weak self] key, path, offset, version in
+        guard let backend = await self?.backend else { throw Transport.TransportError.notReady }
+        let stopped = Self.parseStoppedKey(key)
+        let params = ArgusProtocol.MethodsTypes.AgentsLocalImageParams(
+          agentId: stopped == nil ? key : nil, repoRoot: stopped?.repoRoot, path: path,
+          offset: offset == 0 ? nil : offset, version: version)
+        return try await backend.request(
+          ArgusProtocol.Methods.AgentsLocalImage.self, params, timeout: .seconds(60))
       })
     chatImages.onFailure = { [weak self] failure in
       self?.hooks.track(
         .imageFetchFailed(
-          reason: failure.reason, retry: failure.retry, sizeBucket: ChatImageCache.sizeBucket(failure.bytes)))
+          reason: failure.reason, source: failure.source, retry: failure.retry,
+          sizeBucket: ChatImageCache.sizeBucket(failure.bytes)))
     }
   }
 

@@ -176,5 +176,6 @@ public enum StoreEvent: Sendable, Equatable {
   case reviewGuideUsed(action: ReviewGuideAction, stops: Int)
   case offlineReply(action: OfflineReplyAction)
   /// A transcript image failed on this side of the connection; `sizeBucket` from `ChatImageCache.sizeBucket`.
-  case imageFetchFailed(reason: ChatImageCache.FailureReason, retry: Bool, sizeBucket: String)
+  case imageFetchFailed(
+    reason: ChatImageCache.FailureReason, source: ChatImageCache.FailureSource, retry: Bool, sizeBucket: String)
 }

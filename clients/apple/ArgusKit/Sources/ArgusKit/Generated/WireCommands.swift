@@ -8025,6 +8025,43 @@ extension ArgusProtocol {
       }
     }
 
+    public struct LocalImageGetParams: Codable, Sendable {
+      public var agentId: String?
+      public var sessionId: String?
+      public var repoRoot: String?
+      public var path: String
+      public var offset: Int?
+      public var version: String?
+
+      enum CodingKeys: String, CodingKey {
+        case agentId = "agentId"
+        case sessionId = "sessionId"
+        case repoRoot = "repoRoot"
+        case path = "path"
+        case offset = "offset"
+        case version = "version"
+      }
+
+      public init(agentId: String? = nil, sessionId: String? = nil, repoRoot: String? = nil, path: String, offset: Int? = nil, version: String? = nil) {
+        self.agentId = agentId
+        self.sessionId = sessionId
+        self.repoRoot = repoRoot
+        self.path = path
+        self.offset = offset
+        self.version = version
+      }
+
+      public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(agentId, forKey: .agentId)
+        try c.encodeIfPresent(sessionId, forKey: .sessionId)
+        try c.encodeIfPresent(repoRoot, forKey: .repoRoot)
+        try c.encode(path, forKey: .path)
+        try c.encodeIfPresent(offset, forKey: .offset)
+        try c.encodeIfPresent(version, forKey: .version)
+      }
+    }
+
     public struct LspCodeActionsParams: Codable, Sendable {
       public var id: String
       public var relativePath: String
@@ -15690,6 +15727,13 @@ extension ArgusProtocol {
       public typealias Result = ArgusProtocol.SavedConversation?
       public static let name = "load_chat_history"
       public static let tier = "admin"
+    }
+
+    public enum LocalImageGet: RemoteCommand {
+      public typealias Params = ArgusProtocol.CommandsTypes.LocalImageGetParams
+      public typealias Result = ArgusProtocol.LocalImageChunk
+      public static let name = "local_image_get"
+      public static let tier = "monitor"
     }
 
     public enum LspCodeActions: RemoteCommand {

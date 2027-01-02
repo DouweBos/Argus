@@ -13,6 +13,7 @@ public struct MarkdownView: View {
   @Environment(\.linearMedia) private var linearMedia
   @Environment(\.markdownDocument) private var document
   @Environment(\.mentionableTeammates) private var teammates
+  @Environment(\.agentMessageImages) private var agentImages
   let text: String
   var baseSize: CGFloat = 15
   /// What a person typed: only `@paths` link as files, as on the Mac.
@@ -48,7 +49,17 @@ public struct MarkdownView: View {
         .padding(.top, 2)
         .id(document == nil ? nil : MarkdownTarget.anchor(for: text))
     case .paragraph(let text):
-      if document != nil, let images = MarkdownImageLine.images(in: text) {
+      if document == nil, let agentImages, let segments = AgentImageLine.segments(text) {
+        VStack(alignment: .leading, spacing: 8) {
+          ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+            switch segment {
+            case .text(let text): inline(text).font(.scaled(size: baseSize))
+            case .images(let images, _):
+              AgentMessageImages(agentKey: agentImages.agentKey, images: images, siblings: agentImages.images)
+            }
+          }
+        }
+      } else if document != nil, let images = MarkdownImageLine.images(in: text) {
         FlowImages(images: images)
       } else if linearMedia != nil, text.contains("uploads.linear.app") {
         VStack(alignment: .leading, spacing: 8) {
@@ -124,6 +135,10 @@ public struct MarkdownView: View {
       return Text(source).foregroundColor(theme.text)
     }
     attributed = attributed.linkified(files: openFileLink != nil, mentions: mentions, skipping: gone)
+    // A web image stays a link, never loaded.
+    for run in attributed.runs where run.link == nil {
+      if let url = run.imageURL, ["http", "https"].contains(url.scheme?.lowercased()) { attributed[run.range].link = url }
+    }
     if !mentions || linked != source, let pills = EntityPillText.text(attributed, size: baseSize, theme: theme) {
       return pills
     }

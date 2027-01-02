@@ -293,7 +293,8 @@ enum TelemetryEvent {
   /// The image on screen in the viewer was copied or its share sheet opened.
   case imageViewerUsed(action: ImageViewerOverlay.Action)
   /// A transcript image failed on the phone's side: timed out, connection lost or undecodable bytes.
-  case imageFetchFailed(reason: ChatImageCache.FailureReason, retry: Bool, sizeBucket: String)
+  case imageFetchFailed(
+    reason: ChatImageCache.FailureReason, source: ChatImageCache.FailureSource, retry: Bool, sizeBucket: String)
   /// An image went out edited in the image editor: which kinds of edit, never where or what.
   case imageEdited(edits: ImageEdits, isFrame: Bool)
   /// A message's author badge opened the Slack message or Linear comment it came from.
@@ -605,8 +606,8 @@ enum TelemetryEvent {
       ]
     case .imageViewerUsed(let action):
       ["action": action.rawValue]
-    case .imageFetchFailed(let reason, let retry, let sizeBucket):
-      ["reason": reason.rawValue, "retry": retry, "size_bucket": sizeBucket]
+    case .imageFetchFailed(let reason, let source, let retry, let sizeBucket):
+      ["reason": reason.rawValue, "source": source.rawValue, "retry": retry, "size_bucket": sizeBucket]
     case .messageSourceOpened(let source):
       ["source": source.rawValue]
     case .referenceCardOpened(let kind):

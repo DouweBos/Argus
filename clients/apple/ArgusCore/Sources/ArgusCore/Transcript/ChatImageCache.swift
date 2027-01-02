@@ -6,7 +6,8 @@ import Observation
 
 /// Transcript images, fetched when a view asks and kept by sha256: a bounded
 /// memory LRU over a bounded disk cache. Images from hosts without sha256 refs
-/// are fetched by id and kept in memory only.
+/// are fetched by id and kept in memory only, as are images an agent shows by
+/// path (`ChatImageCache+Local.swift`).
 @MainActor
 @Observable
 public final class ChatImageCache {
@@ -24,6 +25,8 @@ public final class ChatImageCache {
     case loading
     case loaded(Image)
     case failed
+    /// The computer won't serve it (an agent message's image: missing, outside its folders, not an image, too large).
+    case unavailable
   }
 
   /// One image's state, observed on its own so a load redraws only its views.
@@ -40,8 +43,15 @@ public final class ChatImageCache {
     case decode
   }
 
+  /// Which kind of image failed: a chat image by reference, or one an agent's message shows by path.
+  public enum FailureSource: String, Sendable {
+    case chat
+    case agentMessage = "agent_message"
+  }
+
   public struct Failure: Equatable, Sendable {
     public let reason: FailureReason
+    public let source: FailureSource
     /// The fetch was a Retry.
     public let retry: Bool
     /// The image's size as the host gave it, if it did.
@@ -54,13 +64,21 @@ public final class ChatImageCache {
       @Sendable (_ sha256: String, _ agentKey: String, _ offset: Int) async throws
         -> ArgusProtocol.ChatImageChunk
     public var byId: @Sendable (_ agentKey: String, _ imageId: String) async throws -> RemoteImageData
+    /// A piece of an image an agent's message shows by path; `version` is the one held, to revalidate.
+    public var local:
+      @Sendable (_ agentKey: String, _ path: String, _ offset: Int, _ version: String?) async throws
+        -> ArgusProtocol.LocalImageChunk
 
     public init(
       chunk: @escaping @Sendable (String, String, Int) async throws -> ArgusProtocol.ChatImageChunk,
-      byId: @escaping @Sendable (String, String) async throws -> RemoteImageData
+      byId: @escaping @Sendable (String, String) async throws -> RemoteImageData,
+      local: @escaping @Sendable (String, String, Int, String?) async throws -> ArgusProtocol.LocalImageChunk = {
+        _, _, _, _ in throw Transport.TransportError.notReady
+      }
     ) {
       self.chunk = chunk
       self.byId = byId
+      self.local = local
     }
 
     public static let none = Fetcher(
@@ -75,15 +93,23 @@ public final class ChatImageCache {
   @ObservationIgnored public let memoryLimit: Int
   @ObservationIgnored private let disk: ChatImageDiskCache?
 
-  @ObservationIgnored private var entries: [String: Entry] = [:]
+  @ObservationIgnored var entries: [String: Entry] = [:]
   /// Attachments that came with their bytes: never fetched, never evicted.
   @ObservationIgnored private var seeded: [String: Image] = [:]
   /// What a transcript said about each image, so a viewer holding only an id finds its hash.
   @ObservationIgnored private var refs: [String: RemoteImageRef] = [:]
-  @ObservationIgnored private var inflight: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var recency: [String] = []
-  @ObservationIgnored private var sizes: [String: Int] = [:]
-  @ObservationIgnored public private(set) var memoryBytes = 0
+  @ObservationIgnored var inflight: [String: Task<Void, Never>] = [:]
+  @ObservationIgnored var recency: [String] = []
+  @ObservationIgnored var sizes: [String: Int] = [:]
+  @ObservationIgnored public internal(set) var memoryBytes = 0
+  /// By local key: the file version each loaded image is, and when it was last checked.
+  @ObservationIgnored var localVersions: [String: String] = [:]
+  @ObservationIgnored var localChecked: [String: Date] = [:]
+  @ObservationIgnored var localSizes: [String: CGSize] = [:]
+  /// How long a shown local image goes before showing it again asks whether the file changed.
+  @ObservationIgnored public var revalidateInterval: TimeInterval = 5
+  /// Bumped whenever a local image's state changes: a view sized from it measures again.
+  public internal(set) var localRevision = 0
 
   public init(
     fetcher: Fetcher = .none, disk: ChatImageDiskCache? = nil, memoryLimit: Int = 64 * 1024 * 1024
@@ -136,7 +162,8 @@ public final class ChatImageCache {
   }
 
   public func image(agentKey: String, imageId: String) -> Image? {
-    image(ref(agentKey: agentKey, imageId: imageId), agentKey: agentKey)
+    if let path = Self.localPath(imageId: imageId) { return localImage(agentKey: agentKey, path: path) }
+    return image(ref(agentKey: agentKey, imageId: imageId), agentKey: agentKey)
   }
 
   public func seed(agentKey: String, imageId: String, image: Image) {
@@ -159,7 +186,7 @@ public final class ChatImageCache {
       return
     case .loading?:
       return
-    case .failed? where !retry:
+    case .failed? where !retry, .unavailable?:
       return
     case .failed?, nil:
       break
@@ -178,6 +205,7 @@ public final class ChatImageCache {
   }
 
   public func load(agentKey: String, imageId: String) async {
+    if let path = Self.localPath(imageId: imageId) { return await loadLocal(agentKey: agentKey, path: path) }
     await load(ref(agentKey: agentKey, imageId: imageId), agentKey: agentKey)
   }
 
@@ -198,6 +226,9 @@ public final class ChatImageCache {
     recency = []
     sizes = [:]
     memoryBytes = 0
+    localVersions = [:]
+    localChecked = [:]
+    localSizes = [:]
   }
 
   private func fetch(key: String, ref: RemoteImageRef, agentKey: String, retry: Bool) async {
@@ -217,7 +248,7 @@ public final class ChatImageCache {
       guard !Task.isCancelled else { return }
       entries[key]?.state = .failed
       if let reason = Self.reason(for: error) {
-        onFailure?(Failure(reason: reason, retry: retry, bytes: ref.bytes))
+        onFailure?(Failure(reason: reason, source: .chat, retry: retry, bytes: ref.bytes))
       }
     }
   }
@@ -245,7 +276,7 @@ public final class ChatImageCache {
     return Image(data: data, mediaType: mediaType)
   }
 
-  private func store(_ key: String, _ image: Image) {
+  func store(_ key: String, _ image: Image) {
     if let old = sizes[key] { memoryBytes -= old }
     sizes[key] = image.data.count
     memoryBytes += image.data.count
@@ -256,10 +287,11 @@ public final class ChatImageCache {
       let oldest = recency.removeFirst()
       memoryBytes -= sizes.removeValue(forKey: oldest) ?? 0
       entries[oldest]?.state = nil
+      if Self.isLocalKey(oldest) { localRevision += 1 }
     }
   }
 
-  private func touch(_ key: String) {
+  func touch(_ key: String) {
     recency.removeAll { $0 == key }
     recency.append(key)
   }
