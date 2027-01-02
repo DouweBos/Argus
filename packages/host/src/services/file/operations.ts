@@ -11,6 +11,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { appState } from "../../state";
+import { agentTmpRoot } from "../agent/agentTmp";
 import { git } from "../session/git";
 
 // ---------------------------------------------------------------------------
@@ -431,8 +432,9 @@ function sessionPath(id: string): string {
 }
 
 /**
- * Roots `read_file`/`write_file` may touch: every session worktree plus every
- * registered project root.
+ * Roots `read_file`/`write_file` may touch: every session worktree, every
+ * registered project root, and Argus's agent temp dirs, where agents write the
+ * screenshots and clips their messages link to.
  *
  * Both commands are reachable by an admin-granted device now, so containment
  * can no longer be "whatever the renderer asked for". Registered projects are
@@ -447,6 +449,11 @@ export async function allowedFileRoots(): Promise<string[]> {
     } catch {
       // Project directory is gone; it grants nothing.
     }
+  }
+  try {
+    roots.push(await fs.promises.realpath(agentTmpRoot()));
+  } catch {
+    // No agent has run yet.
   }
 
   return roots;
@@ -475,7 +482,7 @@ export async function resolveContainedPath(
     }
   }
 
-  throw `Path is outside this session and every registered project: ${requested}`;
+  throw `Path is outside this session, every registered project and the agents' temp folders: ${requested}`;
 }
 
 /**

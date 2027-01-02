@@ -1,7 +1,8 @@
 /**
  * The phone's read-only window on a session's files: one file at a time, and
  * worktree search. Confined to the session's own worktree — unlike the admin
- * `code_read_file`, never another project or an absolute path.
+ * `code_read_file`, never another project — plus the scratchpads of the
+ * session's own agents, where the files their messages link to live.
  */
 
 import type {
@@ -9,8 +10,12 @@ import type {
   CodeFileRange,
   MethodParams,
 } from "@argus/remote-protocol";
+import fs from "node:fs";
 import path from "node:path";
 import type { z } from "zod";
+import { appState } from "../../state";
+import { agentTmpRoot } from "../agent/agentTmp";
+import { loadHistoryIndex } from "../agent/chatHistory";
 import {
   MAX_PHONE_BYTES,
   readCodeFile,
@@ -25,12 +30,46 @@ import {
 import { readFileBytes } from "../file/bytes";
 import { resolveContainedPath } from "../file/operations";
 
-/** `requested` as a path inside the session's worktree, or a thrown reason. */
+/** The agent whose temp folder holds `file`, when that agent ran in this session. */
+async function ownAgentScratchFile(
+  sessionId: string,
+  requested: string,
+): Promise<string | null> {
+  let root: string;
+  let file: string;
+  try {
+    root = await fs.promises.realpath(agentTmpRoot());
+    file = await fs.promises.realpath(requested);
+  } catch {
+    return null;
+  }
+  if (!file.startsWith(root + path.sep)) {
+    return null;
+  }
+  const agentId = path.relative(root, file).split(path.sep)[0];
+  if (appState.agents.get(agentId)?.sessionId === sessionId) {
+    return file;
+  }
+  const repoRoot = appState.sessions.get(sessionId)?.repo_root;
+  const ran = repoRoot
+    ? loadHistoryIndex(repoRoot).some(
+        (e) => e.agentId === agentId && e.argusSessionId === sessionId,
+      )
+    : false;
+
+  return ran ? file : null;
+}
+
+/** `requested` as a path inside the session's worktree or its agents' scratchpads, or a thrown reason. */
 async function sessionRelative(
   sessionId: string,
   requested: string,
 ): Promise<string> {
   if (path.isAbsolute(requested)) {
+    const scratch = await ownAgentScratchFile(sessionId, requested);
+    if (scratch) {
+      return scratch;
+    }
     throw "Path must be relative to the session";
   }
   const absolute = await resolveContainedPath(sessionId, requested, {

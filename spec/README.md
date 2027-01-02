@@ -131,5 +131,6 @@ Most of the app predates these specs. Close that gap continuously:
 - [Stopped agent notice](components/stopped-agent-notice.md) — the card above a stopped agent's composer: why it stopped, and Resume or Start New Agent
 - [Composer code formatting](components/composer-code-formatting.md) — backtick code in the message box drawn monospaced as you type
 - [Markdown blocks](components/markdown-blocks.md) — how agent markdown splits into lists, nested items, tables and other blocks in the native apps
+- [Chat file links](components/chat-file-links.md) — file paths in a chat that open the file, including an agent's scratchpad on the phones
 - [Run report](components/run-report.md) — what an automation run reported: its blocks or markdown, selectable for copying
 - [Mention picker](components/mention-picker.md) — the composer's `@` menu: files and folders to mention, searched or browsed

@@ -1,6 +1,7 @@
 /**
  * The phone's read-only file methods: confined to the session's own worktree
- * (never an absolute path or another registered project), and a search can
+ * (never another registered project; an absolute path only into a scratchpad
+ * of the session's own agents), and a search can
  * only be cancelled through the session that started it.
  */
 
@@ -13,9 +14,18 @@ vi.mock("../../state", () => ({
   appState: {
     sessions: new Map<string, { path: string }>(),
     repoRoots: new Set<string>(),
+    agents: new Map<string, { sessionId: string }>(),
   },
 }));
 vi.mock("../session/git", () => ({ git: vi.fn(async () => "") }));
+const scratch = vi.hoisted(() => ({
+  root: "",
+  history: [] as { agentId: string; argusSessionId: string }[],
+}));
+vi.mock("../agent/agentTmp", () => ({ agentTmpRoot: () => scratch.root }));
+vi.mock("../agent/chatHistory", () => ({
+  loadHistoryIndex: () => scratch.history,
+}));
 
 const { appState } = await import("../../state");
 const { cancelSessionSearch, readSessionFile, readSessionFileBytes } =
@@ -83,6 +93,37 @@ describe("phone file methods", () => {
     await expect(readSessionFileBytes("s1", "link.ts")).rejects.toMatch(
       /outside this session/,
     );
+  });
+
+  it("reads a file in the scratchpad of an agent from this session only", async () => {
+    scratch.root = await tmp("argus-files-agents-");
+    const file = path.join(scratch.root, "agent-1", "scratchpad", "sheet.png");
+    await fs.promises.mkdir(path.dirname(file), { recursive: true });
+    await fs.promises.writeFile(file, "png");
+    appState.sessions.set("s1", {
+      path: worktree,
+      repo_root: worktree,
+    } as never);
+    appState.sessions.set("s2", { path: project, repo_root: project } as never);
+
+    appState.agents.set("agent-1", { sessionId: "s1" } as never);
+    await expect(readSessionFileBytes("s1", file)).resolves.toEqual({
+      data: Buffer.from("png").toString("base64"),
+      size: 3,
+    });
+    await expect(readSessionFileBytes("s2", file)).rejects.toMatch(/relative/);
+
+    // Stopped: known only from the chat history.
+    appState.agents.clear();
+    await expect(readSessionFileBytes("s1", file)).rejects.toMatch(/relative/);
+    scratch.history = [{ agentId: "agent-1", argusSessionId: "s1" }];
+    await expect(readSessionFileBytes("s1", file)).resolves.toMatchObject({
+      size: 3,
+    });
+
+    scratch.history = [];
+    await fs.promises.rm(scratch.root, { recursive: true, force: true });
+    scratch.root = "";
   });
 
   it("only cancels a search through its own session", () => {

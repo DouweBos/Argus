@@ -17,6 +17,8 @@ vi.mock("../../state", () => ({
   },
 }));
 vi.mock("../session/git", () => ({ git: vi.fn(async () => "") }));
+const agentTmp = vi.hoisted(() => ({ root: "" }));
+vi.mock("../agent/agentTmp", () => ({ agentTmpRoot: () => agentTmp.root }));
 
 const { appState } = await import("../../state");
 const { git } = await import("../session/git");
@@ -121,6 +123,17 @@ describe("read/write containment", () => {
     await expect(
       readFile("s1", path.join(outside, "secret.txt")),
     ).resolves.toBe("shh");
+  });
+
+  it("allows a file in an agent's temp folder, where its scratchpad lives", async () => {
+    agentTmp.root = outside;
+    const scratch = path.join(outside, "agent-1", "scratchpad");
+    await fs.promises.mkdir(scratch, { recursive: true });
+    await fs.promises.writeFile(path.join(scratch, "sheet.png"), "png");
+    await expect(readFile("s1", path.join(scratch, "sheet.png"))).resolves.toBe(
+      "png",
+    );
+    agentTmp.root = "";
   });
 
   it("creates parent directories for a new file in the session", async () => {
