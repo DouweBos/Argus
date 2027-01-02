@@ -4299,45 +4299,45 @@ object MethodsTypes {
 object Methods {
   object AccountRequestLink : RemoteCommand<MethodsTypes.AccountRequestLinkParams, MethodsTypes.AccountRequestLinkResult>("account.request_link", "control", serializer(), serializer())
 
-  object AccountStatus : RemoteCommand<MethodsTypes.AccountStatusParams, MethodsTypes.AccountStatusResult>("account.status", "control", serializer(), serializer())
+  object AccountStatus : RemoteCommand<MethodsTypes.AccountStatusParams, MethodsTypes.AccountStatusResult>("account.status", "monitor", serializer(), serializer())
 
-  object AccountSync : RemoteCommand<MethodsTypes.AccountSyncParams, MethodsTypes.AccountSyncResult>("account.sync", "control", serializer(), serializer())
+  object AccountSync : RemoteCommand<MethodsTypes.AccountSyncParams, MethodsTypes.AccountSyncResult>("account.sync", "monitor", serializer(), serializer())
 
-  object ActionsAnnotations : RemoteCommand<MethodsTypes.ActionsAnnotationsParams, MethodsTypes.ActionsAnnotationsResult>("actions.annotations", "control", serializer(), serializer())
+  object ActionsAnnotations : RemoteCommand<MethodsTypes.ActionsAnnotationsParams, MethodsTypes.ActionsAnnotationsResult>("actions.annotations", "monitor", serializer(), serializer())
 
-  object ActionsArtifactDownload : RemoteCommand<MethodsTypes.ActionsArtifactDownloadParams, MethodsTypes.ActionsArtifactDownloadResult>("actions.artifact_download", "control", serializer(), serializer())
+  object ActionsArtifactDownload : RemoteCommand<MethodsTypes.ActionsArtifactDownloadParams, MethodsTypes.ActionsArtifactDownloadResult>("actions.artifact_download", "monitor", serializer(), serializer())
 
-  object ActionsArtifacts : RemoteCommand<MethodsTypes.ActionsArtifactsParams, MethodsTypes.ActionsArtifactsResult>("actions.artifacts", "control", serializer(), serializer())
+  object ActionsArtifacts : RemoteCommand<MethodsTypes.ActionsArtifactsParams, MethodsTypes.ActionsArtifactsResult>("actions.artifacts", "monitor", serializer(), serializer())
 
   object ActionsCancel : RemoteCommand<MethodsTypes.ActionsCancelParams, MethodsTypes.ActionsCancelResult>("actions.cancel", "control", serializer(), serializer())
 
-  object ActionsChecksCard : RemoteCommand<MethodsTypes.ActionsChecksCardParams, MethodsTypes.ActionsChecksCardResult>("actions.checks_card", "control", serializer(), serializer())
+  object ActionsChecksCard : RemoteCommand<MethodsTypes.ActionsChecksCardParams, MethodsTypes.ActionsChecksCardResult>("actions.checks_card", "monitor", serializer(), serializer())
 
   object ActionsDispatch : RemoteCommand<MethodsTypes.ActionsDispatchParams, MethodsTypes.ActionsDispatchResult>("actions.dispatch", "control", serializer(), serializer())
 
-  object ActionsDispatchForm : RemoteCommand<MethodsTypes.ActionsDispatchFormParams, MethodsTypes.ActionsDispatchFormResult>("actions.dispatch_form", "control", serializer(), serializer())
+  object ActionsDispatchForm : RemoteCommand<MethodsTypes.ActionsDispatchFormParams, MethodsTypes.ActionsDispatchFormResult>("actions.dispatch_form", "monitor", serializer(), serializer())
 
-  object ActionsJobLog : RemoteCommand<MethodsTypes.ActionsJobLogParams, MethodsTypes.ActionsJobLogResult>("actions.job_log", "control", serializer(), serializer())
+  object ActionsJobLog : RemoteCommand<MethodsTypes.ActionsJobLogParams, MethodsTypes.ActionsJobLogResult>("actions.job_log", "monitor", serializer(), serializer())
 
-  object ActionsJobs : RemoteCommand<MethodsTypes.ActionsJobsParams, MethodsTypes.ActionsJobsResult>("actions.jobs", "control", serializer(), serializer())
+  object ActionsJobs : RemoteCommand<MethodsTypes.ActionsJobsParams, MethodsTypes.ActionsJobsResult>("actions.jobs", "monitor", serializer(), serializer())
 
   object ActionsRerun : RemoteCommand<MethodsTypes.ActionsRerunParams, MethodsTypes.ActionsRerunResult>("actions.rerun", "control", serializer(), serializer())
 
-  object ActionsRun : RemoteCommand<MethodsTypes.ActionsRunParams, MethodsTypes.ActionsRunResult>("actions.run", "control", serializer(), serializer())
+  object ActionsRun : RemoteCommand<MethodsTypes.ActionsRunParams, MethodsTypes.ActionsRunResult>("actions.run", "monitor", serializer(), serializer())
 
-  object ActionsRunCard : RemoteCommand<MethodsTypes.ActionsRunCardParams, MethodsTypes.ActionsRunCardResult>("actions.run_card", "control", serializer(), serializer())
+  object ActionsRunCard : RemoteCommand<MethodsTypes.ActionsRunCardParams, MethodsTypes.ActionsRunCardResult>("actions.run_card", "monitor", serializer(), serializer())
 
-  object ActionsRuns : RemoteCommand<MethodsTypes.ActionsRunsParams, MethodsTypes.ActionsRunsResult>("actions.runs", "control", serializer(), serializer())
+  object ActionsRuns : RemoteCommand<MethodsTypes.ActionsRunsParams, MethodsTypes.ActionsRunsResult>("actions.runs", "monitor", serializer(), serializer())
 
-  object ActionsWorkflowFile : RemoteCommand<MethodsTypes.ActionsWorkflowFileParams, MethodsTypes.ActionsWorkflowFileResult>("actions.workflow_file", "control", serializer(), serializer())
+  object ActionsWorkflowFile : RemoteCommand<MethodsTypes.ActionsWorkflowFileParams, MethodsTypes.ActionsWorkflowFileResult>("actions.workflow_file", "monitor", serializer(), serializer())
 
-  object ActionsWorkflows : RemoteCommand<MethodsTypes.ActionsWorkflowsParams, MethodsTypes.ActionsWorkflowsResult>("actions.workflows", "control", serializer(), serializer())
+  object ActionsWorkflows : RemoteCommand<MethodsTypes.ActionsWorkflowsParams, MethodsTypes.ActionsWorkflowsResult>("actions.workflows", "monitor", serializer(), serializer())
 
   object AgentsAskSide : RemoteCommand<MethodsTypes.AgentsAskSideParams, MethodsTypes.AgentsAskSideResult>("agents.ask_side", "control", serializer(), serializer())
 
   object AgentsCapabilities : RemoteCommand<MethodsTypes.AgentsCapabilitiesParams, MethodsTypes.AgentsCapabilitiesResult>("agents.capabilities", "control", serializer(), serializer())
 
-  object AgentsChatImage : RemoteCommand<MethodsTypes.AgentsChatImageParams, ChatImageChunk>("agents.chat_image", "control", serializer(), serializer())
+  object AgentsChatImage : RemoteCommand<MethodsTypes.AgentsChatImageParams, ChatImageChunk>("agents.chat_image", "monitor", serializer(), serializer())
 
   object AgentsContinueOnRunner : RemoteCommand<MethodsTypes.AgentsContinueOnRunnerParams, MethodsTypes.AgentsContinueOnRunnerResult>("agents.continue_on_runner", "control", serializer(), serializer())
 
@@ -4347,7 +4347,7 @@ object Methods {
 
   object AgentsDraftClear : RemoteCommand<MethodsTypes.AgentsDraftClearParams, MethodsTypes.AgentsDraftClearResult>("agents.draft_clear", "control", serializer(), serializer())
 
-  object AgentsDraftGet : RemoteCommand<MethodsTypes.AgentsDraftGetParams, MethodsTypes.AgentsDraftGetResult>("agents.draft_get", "control", serializer(), serializer())
+  object AgentsDraftGet : RemoteCommand<MethodsTypes.AgentsDraftGetParams, MethodsTypes.AgentsDraftGetResult>("agents.draft_get", "monitor", serializer(), serializer())
 
   object AgentsDraftRemoveImage : RemoteCommand<MethodsTypes.AgentsDraftRemoveImageParams, MethodsTypes.AgentsDraftRemoveImageResult>("agents.draft_remove_image", "control", serializer(), serializer())
 
@@ -4357,7 +4357,7 @@ object Methods {
 
   object AgentsDraftSetText : RemoteCommand<MethodsTypes.AgentsDraftSetTextParams, MethodsTypes.AgentsDraftSetTextResult>("agents.draft_set_text", "control", serializer(), serializer())
 
-  object AgentsExport : RemoteCommand<MethodsTypes.AgentsExportParams, MethodsTypes.AgentsExportResult>("agents.export", "control", serializer(), serializer())
+  object AgentsExport : RemoteCommand<MethodsTypes.AgentsExportParams, MethodsTypes.AgentsExportResult>("agents.export", "monitor", serializer(), serializer())
 
   object AgentsFork : RemoteCommand<MethodsTypes.AgentsForkParams, MethodsTypes.AgentsForkResult>("agents.fork", "control", serializer(), serializer())
 
@@ -4365,25 +4365,25 @@ object Methods {
 
   object AgentsHistoryDelete : RemoteCommand<MethodsTypes.AgentsHistoryDeleteParams, MethodsTypes.AgentsHistoryDeleteResult>("agents.history_delete", "control", serializer(), serializer())
 
-  object AgentsHistorySearch : RemoteCommand<MethodsTypes.AgentsHistorySearchParams, MethodsTypes.AgentsHistorySearchResult>("agents.history_search", "control", serializer(), serializer())
+  object AgentsHistorySearch : RemoteCommand<MethodsTypes.AgentsHistorySearchParams, MethodsTypes.AgentsHistorySearchResult>("agents.history_search", "monitor", serializer(), serializer())
 
-  object AgentsImage : RemoteCommand<MethodsTypes.AgentsImageParams, MethodsTypes.AgentsImageResult>("agents.image", "control", serializer(), serializer())
+  object AgentsImage : RemoteCommand<MethodsTypes.AgentsImageParams, MethodsTypes.AgentsImageResult>("agents.image", "monitor", serializer(), serializer())
 
   object AgentsInterrupt : RemoteCommand<MethodsTypes.AgentsInterruptParams, MethodsTypes.AgentsInterruptResult>("agents.interrupt", "control", serializer(), serializer())
 
-  object AgentsLimitHandoff : RemoteCommand<MethodsTypes.AgentsLimitHandoffParams, MethodsTypes.AgentsLimitHandoffResult>("agents.limit_handoff", "control", serializer(), serializer())
+  object AgentsLimitHandoff : RemoteCommand<MethodsTypes.AgentsLimitHandoffParams, MethodsTypes.AgentsLimitHandoffResult>("agents.limit_handoff", "monitor", serializer(), serializer())
 
-  object AgentsList : RemoteCommand<MethodsTypes.AgentsListParams, MethodsTypes.AgentsListResult>("agents.list", "control", serializer(), serializer())
+  object AgentsList : RemoteCommand<MethodsTypes.AgentsListParams, MethodsTypes.AgentsListResult>("agents.list", "monitor", serializer(), serializer())
 
-  object AgentsLocalImage : RemoteCommand<MethodsTypes.AgentsLocalImageParams, LocalImageChunk>("agents.local_image", "control", serializer(), serializer())
+  object AgentsLocalImage : RemoteCommand<MethodsTypes.AgentsLocalImageParams, LocalImageChunk>("agents.local_image", "monitor", serializer(), serializer())
 
   object AgentsMcpServer : RemoteCommand<MethodsTypes.AgentsMcpServerParams, MethodsTypes.AgentsMcpServerResult>("agents.mcp_server", "control", serializer(), serializer())
 
-  object AgentsMcpStatus : RemoteCommand<MethodsTypes.AgentsMcpStatusParams, MethodsTypes.AgentsMcpStatusResult>("agents.mcp_status", "control", serializer(), serializer())
+  object AgentsMcpStatus : RemoteCommand<MethodsTypes.AgentsMcpStatusParams, MethodsTypes.AgentsMcpStatusResult>("agents.mcp_status", "monitor", serializer(), serializer())
 
   object AgentsQueueAdd : RemoteCommand<MethodsTypes.AgentsQueueAddParams, MethodsTypes.AgentsQueueAddResult>("agents.queue_add", "control", serializer(), serializer())
 
-  object AgentsQueueList : RemoteCommand<MethodsTypes.AgentsQueueListParams, MethodsTypes.AgentsQueueListResult>("agents.queue_list", "control", serializer(), serializer())
+  object AgentsQueueList : RemoteCommand<MethodsTypes.AgentsQueueListParams, MethodsTypes.AgentsQueueListResult>("agents.queue_list", "monitor", serializer(), serializer())
 
   object AgentsQueueRemove : RemoteCommand<MethodsTypes.AgentsQueueRemoveParams, MethodsTypes.AgentsQueueRemoveResult>("agents.queue_remove", "control", serializer(), serializer())
 
@@ -4411,27 +4411,27 @@ object Methods {
 
   object AgentsSpawn : RemoteCommand<MethodsTypes.AgentsSpawnParams, MethodsTypes.AgentsSpawnResult>("agents.spawn", "control", serializer(), serializer())
 
-  object AgentsStatus : RemoteCommand<MethodsTypes.AgentsStatusParams, MethodsTypes.AgentsStatusResult>("agents.status", "control", serializer(), serializer())
+  object AgentsStatus : RemoteCommand<MethodsTypes.AgentsStatusParams, MethodsTypes.AgentsStatusResult>("agents.status", "monitor", serializer(), serializer())
 
   object AgentsStop : RemoteCommand<MethodsTypes.AgentsStopParams, MethodsTypes.AgentsStopResult>("agents.stop", "control", serializer(), serializer())
 
-  object AgentsStopped : RemoteCommand<MethodsTypes.AgentsStoppedParams, MethodsTypes.AgentsStoppedResult>("agents.stopped", "control", serializer(), serializer())
+  object AgentsStopped : RemoteCommand<MethodsTypes.AgentsStoppedParams, MethodsTypes.AgentsStoppedResult>("agents.stopped", "monitor", serializer(), serializer())
 
-  object AgentsStoppedImage : RemoteCommand<MethodsTypes.AgentsStoppedImageParams, MethodsTypes.AgentsStoppedImageResult>("agents.stopped_image", "control", serializer(), serializer())
+  object AgentsStoppedImage : RemoteCommand<MethodsTypes.AgentsStoppedImageParams, MethodsTypes.AgentsStoppedImageResult>("agents.stopped_image", "monitor", serializer(), serializer())
 
-  object AgentsStoppedTranscript : RemoteCommand<MethodsTypes.AgentsStoppedTranscriptParams, MethodsTypes.AgentsStoppedTranscriptResult>("agents.stopped_transcript", "control", serializer(), serializer())
+  object AgentsStoppedTranscript : RemoteCommand<MethodsTypes.AgentsStoppedTranscriptParams, MethodsTypes.AgentsStoppedTranscriptResult>("agents.stopped_transcript", "monitor", serializer(), serializer())
 
   object AgentsSwitchRunner : RemoteCommand<MethodsTypes.AgentsSwitchRunnerParams, MethodsTypes.AgentsSwitchRunnerResult>("agents.switch_runner", "control", serializer(), serializer())
 
-  object AgentsTranscript : RemoteCommand<MethodsTypes.AgentsTranscriptParams, MethodsTypes.AgentsTranscriptResult>("agents.transcript", "control", serializer(), serializer())
+  object AgentsTranscript : RemoteCommand<MethodsTypes.AgentsTranscriptParams, MethodsTypes.AgentsTranscriptResult>("agents.transcript", "monitor", serializer(), serializer())
 
   object AgentsTransfer : RemoteCommand<MethodsTypes.AgentsTransferParams, MethodsTypes.AgentsTransferResult>("agents.transfer", "control", serializer(), serializer())
 
-  object AgentsVitals : RemoteCommand<MethodsTypes.AgentsVitalsParams, MethodsTypes.AgentsVitalsResult>("agents.vitals", "control", serializer(), serializer())
+  object AgentsVitals : RemoteCommand<MethodsTypes.AgentsVitalsParams, MethodsTypes.AgentsVitalsResult>("agents.vitals", "monitor", serializer(), serializer())
 
   object AssistantCatchUp : RemoteCommand<MethodsTypes.AssistantCatchUpParams, MethodsTypes.AssistantCatchUpResult>("assistant.catch_up", "control", serializer(), serializer())
 
-  object AssistantChanges : RemoteCommand<MethodsTypes.AssistantChangesParams, MethodsTypes.AssistantChangesResult>("assistant.changes", "control", serializer(), serializer())
+  object AssistantChanges : RemoteCommand<MethodsTypes.AssistantChangesParams, MethodsTypes.AssistantChangesResult>("assistant.changes", "monitor", serializer(), serializer())
 
   object AssistantOpen : RemoteCommand<MethodsTypes.AssistantOpenParams, OpenedAssistant>("assistant.open", "control", serializer(), serializer())
 
@@ -4439,13 +4439,13 @@ object Methods {
 
   object AssistantUndo : RemoteCommand<MethodsTypes.AssistantUndoParams, MethodsTypes.AssistantUndoResult>("assistant.undo", "control", serializer(), serializer())
 
-  object AutomationsCalibration : RemoteCommand<MethodsTypes.AutomationsCalibrationParams, AutomationCalibration>("automations.calibration", "control", serializer(), serializer())
+  object AutomationsCalibration : RemoteCommand<MethodsTypes.AutomationsCalibrationParams, AutomationCalibration>("automations.calibration", "monitor", serializer(), serializer())
 
   object AutomationsCancelRun : RemoteCommand<MethodsTypes.AutomationsCancelRunParams, MethodsTypes.AutomationsCancelRunResult>("automations.cancel_run", "control", serializer(), serializer())
 
   object AutomationsCreate : RemoteCommand<MethodsTypes.AutomationsCreateParams, MethodsTypes.AutomationsCreateResult>("automations.create", "control", serializer(), serializer())
 
-  object AutomationsDefaultAutonomy : RemoteCommand<MethodsTypes.AutomationsDefaultAutonomyParams, MethodsTypes.AutomationsDefaultAutonomyResult>("automations.default_autonomy", "control", serializer(), serializer())
+  object AutomationsDefaultAutonomy : RemoteCommand<MethodsTypes.AutomationsDefaultAutonomyParams, MethodsTypes.AutomationsDefaultAutonomyResult>("automations.default_autonomy", "monitor", serializer(), serializer())
 
   object AutomationsDelete : RemoteCommand<MethodsTypes.AutomationsDeleteParams, MethodsTypes.AutomationsDeleteResult>("automations.delete", "control", serializer(), serializer())
 
@@ -4463,19 +4463,19 @@ object Methods {
 
   object AutomationsFollowRemove : RemoteCommand<MethodsTypes.AutomationsFollowRemoveParams, MethodsTypes.AutomationsFollowRemoveResult>("automations.follow_remove", "control", serializer(), serializer())
 
-  object AutomationsGet : RemoteCommand<MethodsTypes.AutomationsGetParams, MethodsTypes.AutomationsGetResult>("automations.get", "control", serializer(), serializer())
+  object AutomationsGet : RemoteCommand<MethodsTypes.AutomationsGetParams, MethodsTypes.AutomationsGetResult>("automations.get", "monitor", serializer(), serializer())
 
-  object AutomationsList : RemoteCommand<MethodsTypes.AutomationsListParams, MethodsTypes.AutomationsListResult>("automations.list", "control", serializer(), serializer())
+  object AutomationsList : RemoteCommand<MethodsTypes.AutomationsListParams, MethodsTypes.AutomationsListResult>("automations.list", "monitor", serializer(), serializer())
 
-  object AutomationsMarkRunRead : RemoteCommand<MethodsTypes.AutomationsMarkRunReadParams, MethodsTypes.AutomationsMarkRunReadResult>("automations.mark_run_read", "control", serializer(), serializer())
+  object AutomationsMarkRunRead : RemoteCommand<MethodsTypes.AutomationsMarkRunReadParams, MethodsTypes.AutomationsMarkRunReadResult>("automations.mark_run_read", "monitor", serializer(), serializer())
 
-  object AutomationsMemories : RemoteCommand<MethodsTypes.AutomationsMemoriesParams, MethodsTypes.AutomationsMemoriesResult>("automations.memories", "control", serializer(), serializer())
+  object AutomationsMemories : RemoteCommand<MethodsTypes.AutomationsMemoriesParams, MethodsTypes.AutomationsMemoriesResult>("automations.memories", "monitor", serializer(), serializer())
 
   object AutomationsRevisePlaybook : RemoteCommand<MethodsTypes.AutomationsRevisePlaybookParams, MethodsTypes.AutomationsRevisePlaybookResult>("automations.revise_playbook", "control", serializer(), serializer())
 
   object AutomationsRotateWebhook : RemoteCommand<MethodsTypes.AutomationsRotateWebhookParams, MethodsTypes.AutomationsRotateWebhookResult>("automations.rotate_webhook", "control", serializer(), serializer())
 
-  object AutomationsRun : RemoteCommand<MethodsTypes.AutomationsRunParams, MethodsTypes.AutomationsRunResult>("automations.run", "control", serializer(), serializer())
+  object AutomationsRun : RemoteCommand<MethodsTypes.AutomationsRunParams, MethodsTypes.AutomationsRunResult>("automations.run", "monitor", serializer(), serializer())
 
   object AutomationsRunFeedback : RemoteCommand<MethodsTypes.AutomationsRunFeedbackParams, MethodsTypes.AutomationsRunFeedbackResult>("automations.run_feedback", "control", serializer(), serializer())
 
@@ -4483,23 +4483,23 @@ object Methods {
 
   object AutomationsRunScratch : RemoteCommand<MethodsTypes.AutomationsRunScratchParams, MethodsTypes.AutomationsRunScratchResult>("automations.run_scratch", "control", serializer(), serializer())
 
-  object AutomationsRunners : RemoteCommand<MethodsTypes.AutomationsRunnersParams, MethodsTypes.AutomationsRunnersResult>("automations.runners", "control", serializer(), serializer())
+  object AutomationsRunners : RemoteCommand<MethodsTypes.AutomationsRunnersParams, MethodsTypes.AutomationsRunnersResult>("automations.runners", "monitor", serializer(), serializer())
 
-  object AutomationsRuns : RemoteCommand<MethodsTypes.AutomationsRunsParams, MethodsTypes.AutomationsRunsResult>("automations.runs", "control", serializer(), serializer())
+  object AutomationsRuns : RemoteCommand<MethodsTypes.AutomationsRunsParams, MethodsTypes.AutomationsRunsResult>("automations.runs", "monitor", serializer(), serializer())
 
   object AutomationsSaveMemory : RemoteCommand<MethodsTypes.AutomationsSaveMemoryParams, MethodsTypes.AutomationsSaveMemoryResult>("automations.save_memory", "control", serializer(), serializer())
 
   object AutomationsSaveScratchRun : RemoteCommand<MethodsTypes.AutomationsSaveScratchRunParams, MethodsTypes.AutomationsSaveScratchRunResult>("automations.save_scratch_run", "control", serializer(), serializer())
 
-  object AutomationsScratchRuns : RemoteCommand<MethodsTypes.AutomationsScratchRunsParams, MethodsTypes.AutomationsScratchRunsResult>("automations.scratch_runs", "control", serializer(), serializer())
+  object AutomationsScratchRuns : RemoteCommand<MethodsTypes.AutomationsScratchRunsParams, MethodsTypes.AutomationsScratchRunsResult>("automations.scratch_runs", "monitor", serializer(), serializer())
 
   object AutomationsSetDefaultAutonomy : RemoteCommand<MethodsTypes.AutomationsSetDefaultAutonomyParams, MethodsTypes.AutomationsSetDefaultAutonomyResult>("automations.set_default_autonomy", "control", serializer(), serializer())
 
   object AutomationsSetEnabled : RemoteCommand<MethodsTypes.AutomationsSetEnabledParams, MethodsTypes.AutomationsSetEnabledResult>("automations.set_enabled", "control", serializer(), serializer())
 
-  object AutomationsSources : RemoteCommand<MethodsTypes.AutomationsSourcesParams, MethodsTypes.AutomationsSourcesResult>("automations.sources", "control", serializer(), serializer())
+  object AutomationsSources : RemoteCommand<MethodsTypes.AutomationsSourcesParams, MethodsTypes.AutomationsSourcesResult>("automations.sources", "monitor", serializer(), serializer())
 
-  object AutomationsUpcoming : RemoteCommand<MethodsTypes.AutomationsUpcomingParams, MethodsTypes.AutomationsUpcomingResult>("automations.upcoming", "control", serializer(), serializer())
+  object AutomationsUpcoming : RemoteCommand<MethodsTypes.AutomationsUpcomingParams, MethodsTypes.AutomationsUpcomingResult>("automations.upcoming", "monitor", serializer(), serializer())
 
   object AutomationsUpdate : RemoteCommand<MethodsTypes.AutomationsUpdateParams, MethodsTypes.AutomationsUpdateResult>("automations.update", "control", serializer(), serializer())
 
@@ -4511,21 +4511,21 @@ object Methods {
 
   object BlueprintsDraft : RemoteCommand<MethodsTypes.BlueprintsDraftParams, MethodsTypes.BlueprintsDraftResult>("blueprints.draft", "control", serializer(), serializer())
 
-  object BlueprintsList : RemoteCommand<MethodsTypes.BlueprintsListParams, MethodsTypes.BlueprintsListResult>("blueprints.list", "control", serializer(), serializer())
+  object BlueprintsList : RemoteCommand<MethodsTypes.BlueprintsListParams, MethodsTypes.BlueprintsListResult>("blueprints.list", "monitor", serializer(), serializer())
 
   object BlueprintsRevise : RemoteCommand<MethodsTypes.BlueprintsReviseParams, MethodsTypes.BlueprintsReviseResult>("blueprints.revise", "control", serializer(), serializer())
 
-  object BlueprintsRuns : RemoteCommand<MethodsTypes.BlueprintsRunsParams, MethodsTypes.BlueprintsRunsResult>("blueprints.runs", "control", serializer(), serializer())
+  object BlueprintsRuns : RemoteCommand<MethodsTypes.BlueprintsRunsParams, MethodsTypes.BlueprintsRunsResult>("blueprints.runs", "monitor", serializer(), serializer())
 
   object BlueprintsUpdate : RemoteCommand<MethodsTypes.BlueprintsUpdateParams, MethodsTypes.BlueprintsUpdateResult>("blueprints.update", "control", serializer(), serializer())
 
-  object BrowserUnwatch : RemoteCommand<MethodsTypes.BrowserUnwatchParams, MethodsTypes.BrowserUnwatchResult>("browser.unwatch", "control", serializer(), serializer())
+  object BrowserUnwatch : RemoteCommand<MethodsTypes.BrowserUnwatchParams, MethodsTypes.BrowserUnwatchResult>("browser.unwatch", "monitor", serializer(), serializer())
 
-  object BrowserWatch : RemoteCommand<MethodsTypes.BrowserWatchParams, MethodsTypes.BrowserWatchResult>("browser.watch", "control", serializer(), serializer())
+  object BrowserWatch : RemoteCommand<MethodsTypes.BrowserWatchParams, MethodsTypes.BrowserWatchResult>("browser.watch", "monitor", serializer(), serializer())
 
   object ClaudeAccountsAdd : RemoteCommand<MethodsTypes.ClaudeAccountsAddParams, MethodsTypes.ClaudeAccountsAddResult>("claude_accounts.add", "control", serializer(), serializer())
 
-  object ClaudeAccountsList : RemoteCommand<MethodsTypes.ClaudeAccountsListParams, MethodsTypes.ClaudeAccountsListResult>("claude_accounts.list", "control", serializer(), serializer())
+  object ClaudeAccountsList : RemoteCommand<MethodsTypes.ClaudeAccountsListParams, MethodsTypes.ClaudeAccountsListResult>("claude_accounts.list", "monitor", serializer(), serializer())
 
   object ClaudeAccountsLoginCancel : RemoteCommand<MethodsTypes.ClaudeAccountsLoginCancelParams, MethodsTypes.ClaudeAccountsLoginCancelResult>("claude_accounts.login_cancel", "control", serializer(), serializer())
 
@@ -4541,21 +4541,21 @@ object Methods {
 
   object ClaudeAccountsSetActive : RemoteCommand<MethodsTypes.ClaudeAccountsSetActiveParams, MethodsTypes.ClaudeAccountsSetActiveResult>("claude_accounts.set_active", "control", serializer(), serializer())
 
-  object DesignCompare : RemoteCommand<MethodsTypes.DesignCompareParams, MethodsTypes.DesignCompareResult>("design.compare", "control", serializer(), serializer())
+  object DesignCompare : RemoteCommand<MethodsTypes.DesignCompareParams, MethodsTypes.DesignCompareResult>("design.compare", "monitor", serializer(), serializer())
 
-  object DeviceCapabilities : RemoteCommand<MethodsTypes.DeviceCapabilitiesParams, MethodsTypes.DeviceCapabilitiesResult>("device.capabilities", "control", serializer(), serializer())
+  object DeviceCapabilities : RemoteCommand<MethodsTypes.DeviceCapabilitiesParams, MethodsTypes.DeviceCapabilitiesResult>("device.capabilities", "monitor", serializer(), serializer())
 
-  object DevicePushInfo : RemoteCommand<MethodsTypes.DevicePushInfoParams, MethodsTypes.DevicePushInfoResult>("device.push_info", "control", serializer(), serializer())
+  object DevicePushInfo : RemoteCommand<MethodsTypes.DevicePushInfoParams, MethodsTypes.DevicePushInfoResult>("device.push_info", "monitor", serializer(), serializer())
 
-  object DeviceRegisterPush : RemoteCommand<MethodsTypes.DeviceRegisterPushParams, MethodsTypes.DeviceRegisterPushResult>("device.register_push", "control", serializer(), serializer())
+  object DeviceRegisterPush : RemoteCommand<MethodsTypes.DeviceRegisterPushParams, MethodsTypes.DeviceRegisterPushResult>("device.register_push", "monitor", serializer(), serializer())
 
-  object DeviceRename : RemoteCommand<MethodsTypes.DeviceRenameParams, MethodsTypes.DeviceRenameResult>("device.rename", "control", serializer(), serializer())
+  object DeviceRename : RemoteCommand<MethodsTypes.DeviceRenameParams, MethodsTypes.DeviceRenameResult>("device.rename", "monitor", serializer(), serializer())
 
-  object DeviceSetNotifications : RemoteCommand<NotificationPrefs, MethodsTypes.DeviceSetNotificationsResult>("device.set_notifications", "control", serializer(), serializer())
+  object DeviceSetNotifications : RemoteCommand<NotificationPrefs, MethodsTypes.DeviceSetNotificationsResult>("device.set_notifications", "monitor", serializer(), serializer())
 
-  object DeviceUnregisterPush : RemoteCommand<MethodsTypes.DeviceUnregisterPushParams, MethodsTypes.DeviceUnregisterPushResult>("device.unregister_push", "control", serializer(), serializer())
+  object DeviceUnregisterPush : RemoteCommand<MethodsTypes.DeviceUnregisterPushParams, MethodsTypes.DeviceUnregisterPushResult>("device.unregister_push", "monitor", serializer(), serializer())
 
-  object DeviceHostsList : RemoteCommand<MethodsTypes.DeviceHostsListParams, MethodsTypes.DeviceHostsListResult>("device_hosts.list", "control", serializer(), serializer())
+  object DeviceHostsList : RemoteCommand<MethodsTypes.DeviceHostsListParams, MethodsTypes.DeviceHostsListResult>("device_hosts.list", "monitor", serializer(), serializer())
 
   object DeviceHostsStartEasSession : RemoteCommand<MethodsTypes.DeviceHostsStartEasSessionParams, MethodsTypes.DeviceHostsStartEasSessionResult>("device_hosts.start_eas_session", "control", serializer(), serializer())
 
@@ -4579,13 +4579,13 @@ object Methods {
 
   object DevicesKeyboard : RemoteCommand<MethodsTypes.DevicesKeyboardParams, MethodsTypes.DevicesKeyboardResult>("devices.keyboard", "control", serializer(), serializer())
 
-  object DevicesList : RemoteCommand<MethodsTypes.DevicesListParams, MethodsTypes.DevicesListResult>("devices.list", "control", serializer(), serializer())
+  object DevicesList : RemoteCommand<MethodsTypes.DevicesListParams, MethodsTypes.DevicesListResult>("devices.list", "monitor", serializer(), serializer())
 
   object DevicesRelease : RemoteCommand<MethodsTypes.DevicesReleaseParams, MethodsTypes.DevicesReleaseResult>("devices.release", "control", serializer(), serializer())
 
   object DevicesRestart : RemoteCommand<MethodsTypes.DevicesRestartParams, MethodsTypes.DevicesRestartResult>("devices.restart", "control", serializer(), serializer())
 
-  object DevicesScreenshot : RemoteCommand<MethodsTypes.DevicesScreenshotParams, MethodsTypes.DevicesScreenshotResult>("devices.screenshot", "control", serializer(), serializer())
+  object DevicesScreenshot : RemoteCommand<MethodsTypes.DevicesScreenshotParams, MethodsTypes.DevicesScreenshotResult>("devices.screenshot", "monitor", serializer(), serializer())
 
   object DevicesSetFold : RemoteCommand<MethodsTypes.DevicesSetFoldParams, MethodsTypes.DevicesSetFoldResult>("devices.set_fold", "control", serializer(), serializer())
 
@@ -4593,27 +4593,27 @@ object Methods {
 
   object DevicesShutdown : RemoteCommand<MethodsTypes.DevicesShutdownParams, MethodsTypes.DevicesShutdownResult>("devices.shutdown", "control", serializer(), serializer())
 
-  object DevicesState : RemoteCommand<MethodsTypes.DevicesStateParams, MethodsTypes.DevicesStateResult>("devices.state", "control", serializer(), serializer())
+  object DevicesState : RemoteCommand<MethodsTypes.DevicesStateParams, MethodsTypes.DevicesStateResult>("devices.state", "monitor", serializer(), serializer())
 
   object DevicesText : RemoteCommand<MethodsTypes.DevicesTextParams, MethodsTypes.DevicesTextResult>("devices.text", "control", serializer(), serializer())
 
   object DevicesTool : RemoteCommand<MethodsTypes.DevicesToolParams, MethodsTypes.DevicesToolResult>("devices.tool", "control", serializer(), serializer())
 
-  object DevicesToolState : RemoteCommand<MethodsTypes.DevicesToolStateParams, MethodsTypes.DevicesToolStateResult>("devices.tool_state", "control", serializer(), serializer())
+  object DevicesToolState : RemoteCommand<MethodsTypes.DevicesToolStateParams, MethodsTypes.DevicesToolStateResult>("devices.tool_state", "monitor", serializer(), serializer())
 
   object DevicesTouch : RemoteCommand<MethodsTypes.DevicesTouchParams, MethodsTypes.DevicesTouchResult>("devices.touch", "control", serializer(), serializer())
 
-  object DevicesUnwatch : RemoteCommand<MethodsTypes.DevicesUnwatchParams, MethodsTypes.DevicesUnwatchResult>("devices.unwatch", "control", serializer(), serializer())
+  object DevicesUnwatch : RemoteCommand<MethodsTypes.DevicesUnwatchParams, MethodsTypes.DevicesUnwatchResult>("devices.unwatch", "monitor", serializer(), serializer())
 
-  object DevicesWatch : RemoteCommand<MethodsTypes.DevicesWatchParams, MethodsTypes.DevicesWatchResult>("devices.watch", "control", serializer(), serializer())
+  object DevicesWatch : RemoteCommand<MethodsTypes.DevicesWatchParams, MethodsTypes.DevicesWatchResult>("devices.watch", "monitor", serializer(), serializer())
 
   object DiskReclaim : RemoteCommand<MethodsTypes.DiskReclaimParams, dev.houwert.argus.kit.protocol.generated.DiskReclaim>("disk.reclaim", "control", serializer(), serializer())
 
   object DiskSetPolicy : RemoteCommand<DiskCleanupPolicy, DiskCleanupPolicy>("disk.set_policy", "control", serializer(), serializer())
 
-  object DiskUsage : RemoteCommand<MethodsTypes.DiskUsageParams, dev.houwert.argus.kit.protocol.generated.DiskUsage>("disk.usage", "control", serializer(), serializer())
+  object DiskUsage : RemoteCommand<MethodsTypes.DiskUsageParams, dev.houwert.argus.kit.protocol.generated.DiskUsage>("disk.usage", "monitor", serializer(), serializer())
 
-  object FigmaFrameDetails : RemoteCommand<MethodsTypes.FigmaFrameDetailsParams, MethodsTypes.FigmaFrameDetailsResult>("figma.frame_details", "control", serializer(), serializer())
+  object FigmaFrameDetails : RemoteCommand<MethodsTypes.FigmaFrameDetailsParams, MethodsTypes.FigmaFrameDetailsResult>("figma.frame_details", "monitor", serializer(), serializer())
 
   object FilesRead : RemoteCommand<MethodsTypes.FilesReadParams, CodeFile>("files.read", "control", serializer(), serializer())
 
@@ -4637,21 +4637,21 @@ object Methods {
 
   object GithubFillPullRequest : RemoteCommand<MethodsTypes.GithubFillPullRequestParams, MethodsTypes.GithubFillPullRequestResult>("github.fill_pull_request", "control", serializer(), serializer())
 
-  object GithubIssues : RemoteCommand<MethodsTypes.GithubIssuesParams, MethodsTypes.GithubIssuesResult>("github.issues", "control", serializer(), serializer())
+  object GithubIssues : RemoteCommand<MethodsTypes.GithubIssuesParams, MethodsTypes.GithubIssuesResult>("github.issues", "monitor", serializer(), serializer())
 
-  object GithubMarkPullRequestVisited : RemoteCommand<MethodsTypes.GithubMarkPullRequestVisitedParams, MethodsTypes.GithubMarkPullRequestVisitedResult>("github.mark_pull_request_visited", "control", serializer(), serializer())
+  object GithubMarkPullRequestVisited : RemoteCommand<MethodsTypes.GithubMarkPullRequestVisitedParams, MethodsTypes.GithubMarkPullRequestVisitedResult>("github.mark_pull_request_visited", "monitor", serializer(), serializer())
 
   object GithubMergePullRequest : RemoteCommand<MethodsTypes.GithubMergePullRequestParams, MethodsTypes.GithubMergePullRequestResult>("github.merge_pull_request", "control", serializer(), serializer())
 
-  object GithubPullRequest : RemoteCommand<MethodsTypes.GithubPullRequestParams, MethodsTypes.GithubPullRequestResult>("github.pull_request", "control", serializer(), serializer())
+  object GithubPullRequest : RemoteCommand<MethodsTypes.GithubPullRequestParams, MethodsTypes.GithubPullRequestResult>("github.pull_request", "monitor", serializer(), serializer())
 
-  object GithubPullRequestDiff : RemoteCommand<MethodsTypes.GithubPullRequestDiffParams, MethodsTypes.GithubPullRequestDiffResult>("github.pull_request_diff", "control", serializer(), serializer())
+  object GithubPullRequestDiff : RemoteCommand<MethodsTypes.GithubPullRequestDiffParams, MethodsTypes.GithubPullRequestDiffResult>("github.pull_request_diff", "monitor", serializer(), serializer())
 
-  object GithubPullRequestTemplate : RemoteCommand<MethodsTypes.GithubPullRequestTemplateParams, MethodsTypes.GithubPullRequestTemplateResult>("github.pull_request_template", "control", serializer(), serializer())
+  object GithubPullRequestTemplate : RemoteCommand<MethodsTypes.GithubPullRequestTemplateParams, MethodsTypes.GithubPullRequestTemplateResult>("github.pull_request_template", "monitor", serializer(), serializer())
 
-  object GithubPullRequestViewedFiles : RemoteCommand<MethodsTypes.GithubPullRequestViewedFilesParams, MethodsTypes.GithubPullRequestViewedFilesResult>("github.pull_request_viewed_files", "control", serializer(), serializer())
+  object GithubPullRequestViewedFiles : RemoteCommand<MethodsTypes.GithubPullRequestViewedFilesParams, MethodsTypes.GithubPullRequestViewedFilesResult>("github.pull_request_viewed_files", "monitor", serializer(), serializer())
 
-  object GithubPullRequests : RemoteCommand<MethodsTypes.GithubPullRequestsParams, MethodsTypes.GithubPullRequestsResult>("github.pull_requests", "control", serializer(), serializer())
+  object GithubPullRequests : RemoteCommand<MethodsTypes.GithubPullRequestsParams, MethodsTypes.GithubPullRequestsResult>("github.pull_requests", "monitor", serializer(), serializer())
 
   object GithubReadyPullRequest : RemoteCommand<MethodsTypes.GithubReadyPullRequestParams, MethodsTypes.GithubReadyPullRequestResult>("github.ready_pull_request", "control", serializer(), serializer())
 
@@ -4665,51 +4665,51 @@ object Methods {
 
   object GithubTogglePullRequestReaction : RemoteCommand<MethodsTypes.GithubTogglePullRequestReactionParams, MethodsTypes.GithubTogglePullRequestReactionResult>("github.toggle_pull_request_reaction", "control", serializer(), serializer())
 
-  object HostEndpoints : RemoteCommand<MethodsTypes.HostEndpointsParams, MethodsTypes.HostEndpointsResult>("host.endpoints", "control", serializer(), serializer())
+  object HostEndpoints : RemoteCommand<MethodsTypes.HostEndpointsParams, MethodsTypes.HostEndpointsResult>("host.endpoints", "monitor", serializer(), serializer())
 
-  object HostPing : RemoteCommand<MethodsTypes.HostPingParams, MethodsTypes.HostPingResult>("host.ping", "control", serializer(), serializer())
+  object HostPing : RemoteCommand<MethodsTypes.HostPingParams, MethodsTypes.HostPingResult>("host.ping", "monitor", serializer(), serializer())
 
   object IntegrationsConnectKey : RemoteCommand<MethodsTypes.IntegrationsConnectKeyParams, MethodsTypes.IntegrationsConnectKeyResult>("integrations.connect_key", "control", serializer(), serializer())
 
   object IntegrationsDisconnect : RemoteCommand<MethodsTypes.IntegrationsDisconnectParams, MethodsTypes.IntegrationsDisconnectResult>("integrations.disconnect", "control", serializer(), serializer())
 
-  object IntegrationsList : RemoteCommand<MethodsTypes.IntegrationsListParams, MethodsTypes.IntegrationsListResult>("integrations.list", "control", serializer(), serializer())
+  object IntegrationsList : RemoteCommand<MethodsTypes.IntegrationsListParams, MethodsTypes.IntegrationsListResult>("integrations.list", "monitor", serializer(), serializer())
 
   object LinearComment : RemoteCommand<MethodsTypes.LinearCommentParams, MethodsTypes.LinearCommentResult>("linear.comment", "control", serializer(), serializer())
 
-  object LinearIssue : RemoteCommand<MethodsTypes.LinearIssueParams, MethodsTypes.LinearIssueResult>("linear.issue", "control", serializer(), serializer())
+  object LinearIssue : RemoteCommand<MethodsTypes.LinearIssueParams, MethodsTypes.LinearIssueResult>("linear.issue", "monitor", serializer(), serializer())
 
-  object LinearIssues : RemoteCommand<MethodsTypes.LinearIssuesParams, MethodsTypes.LinearIssuesResult>("linear.issues", "control", serializer(), serializer())
+  object LinearIssues : RemoteCommand<MethodsTypes.LinearIssuesParams, MethodsTypes.LinearIssuesResult>("linear.issues", "monitor", serializer(), serializer())
 
   object LinearUpdateIssue : RemoteCommand<MethodsTypes.LinearUpdateIssueParams, MethodsTypes.LinearUpdateIssueResult>("linear.update_issue", "control", serializer(), serializer())
 
-  object LiveActivityRegister : RemoteCommand<MethodsTypes.LiveActivityRegisterParams, MethodsTypes.LiveActivityRegisterResult>("live_activity.register", "control", serializer(), serializer())
+  object LiveActivityRegister : RemoteCommand<MethodsTypes.LiveActivityRegisterParams, MethodsTypes.LiveActivityRegisterResult>("live_activity.register", "monitor", serializer(), serializer())
 
-  object LiveActivitySnapshot : RemoteCommand<MethodsTypes.LiveActivitySnapshotParams, MethodsTypes.LiveActivitySnapshotResult>("live_activity.snapshot", "control", serializer(), serializer())
+  object LiveActivitySnapshot : RemoteCommand<MethodsTypes.LiveActivitySnapshotParams, MethodsTypes.LiveActivitySnapshotResult>("live_activity.snapshot", "monitor", serializer(), serializer())
 
-  object LiveActivityUnregister : RemoteCommand<MethodsTypes.LiveActivityUnregisterParams, MethodsTypes.LiveActivityUnregisterResult>("live_activity.unregister", "control", serializer(), serializer())
+  object LiveActivityUnregister : RemoteCommand<MethodsTypes.LiveActivityUnregisterParams, MethodsTypes.LiveActivityUnregisterResult>("live_activity.unregister", "monitor", serializer(), serializer())
 
-  object McpAppForTool : RemoteCommand<MethodsTypes.McpAppForToolParams, McpAppResource?>("mcp.app_for_tool", "control", serializer(), serializer())
+  object McpAppForTool : RemoteCommand<MethodsTypes.McpAppForToolParams, McpAppResource?>("mcp.app_for_tool", "monitor", serializer(), serializer())
 
   object PermissionRespond : RemoteCommand<MethodsTypes.PermissionRespondParams, MethodsTypes.PermissionRespondResult>("permission.respond", "control", serializer(), serializer())
 
-  object ProjectsBaseBranches : RemoteCommand<MethodsTypes.ProjectsBaseBranchesParams, MethodsTypes.ProjectsBaseBranchesResult>("projects.base_branches", "control", serializer(), serializer())
+  object ProjectsBaseBranches : RemoteCommand<MethodsTypes.ProjectsBaseBranchesParams, MethodsTypes.ProjectsBaseBranchesResult>("projects.base_branches", "monitor", serializer(), serializer())
 
   object ProjectsClone : RemoteCommand<MethodsTypes.ProjectsCloneParams, MethodsTypes.ProjectsCloneResult>("projects.clone", "control", serializer(), serializer())
 
   object ProjectsCloneCancel : RemoteCommand<MethodsTypes.ProjectsCloneCancelParams, MethodsTypes.ProjectsCloneCancelResult>("projects.clone_cancel", "control", serializer(), serializer())
 
-  object ProjectsCloneDefaults : RemoteCommand<MethodsTypes.ProjectsCloneDefaultsParams, CloneDefaults>("projects.clone_defaults", "control", serializer(), serializer())
+  object ProjectsCloneDefaults : RemoteCommand<MethodsTypes.ProjectsCloneDefaultsParams, CloneDefaults>("projects.clone_defaults", "monitor", serializer(), serializer())
 
   object ProjectsClonePreview : RemoteCommand<MethodsTypes.ProjectsClonePreviewParams, ClonePreview>("projects.clone_preview", "control", serializer(), serializer())
 
-  object ProjectsClones : RemoteCommand<MethodsTypes.ProjectsClonesParams, MethodsTypes.ProjectsClonesResult>("projects.clones", "control", serializer(), serializer())
+  object ProjectsClones : RemoteCommand<MethodsTypes.ProjectsClonesParams, MethodsTypes.ProjectsClonesResult>("projects.clones", "monitor", serializer(), serializer())
 
   object ProjectsCreateFolder : RemoteCommand<MethodsTypes.ProjectsCreateFolderParams, MethodsTypes.ProjectsCreateFolderResult>("projects.create_folder", "control", serializer(), serializer())
 
   object ProjectsDeleteFolder : RemoteCommand<MethodsTypes.ProjectsDeleteFolderParams, MethodsTypes.ProjectsDeleteFolderResult>("projects.delete_folder", "control", serializer(), serializer())
 
-  object ProjectsList : RemoteCommand<MethodsTypes.ProjectsListParams, MethodsTypes.ProjectsListResult>("projects.list", "control", serializer(), serializer())
+  object ProjectsList : RemoteCommand<MethodsTypes.ProjectsListParams, MethodsTypes.ProjectsListResult>("projects.list", "monitor", serializer(), serializer())
 
   object ProjectsMoveToFolder : RemoteCommand<MethodsTypes.ProjectsMoveToFolderParams, MethodsTypes.ProjectsMoveToFolderResult>("projects.move_to_folder", "control", serializer(), serializer())
 
@@ -4729,13 +4729,13 @@ object Methods {
 
   object ProposalsAccept : RemoteCommand<MethodsTypes.ProposalsAcceptParams, MethodsTypes.ProposalsAcceptResult>("proposals.accept", "control", serializer(), serializer())
 
-  object ProposalsCleanupPreview : RemoteCommand<MethodsTypes.ProposalsCleanupPreviewParams, DeletePathsPreview>("proposals.cleanup_preview", "control", serializer(), serializer())
+  object ProposalsCleanupPreview : RemoteCommand<MethodsTypes.ProposalsCleanupPreviewParams, DeletePathsPreview>("proposals.cleanup_preview", "monitor", serializer(), serializer())
 
   object ProposalsDismiss : RemoteCommand<MethodsTypes.ProposalsDismissParams, MethodsTypes.ProposalsDismissResult>("proposals.dismiss", "control", serializer(), serializer())
 
-  object ProposalsGet : RemoteCommand<MethodsTypes.ProposalsGetParams, MethodsTypes.ProposalsGetResult>("proposals.get", "control", serializer(), serializer())
+  object ProposalsGet : RemoteCommand<MethodsTypes.ProposalsGetParams, MethodsTypes.ProposalsGetResult>("proposals.get", "monitor", serializer(), serializer())
 
-  object ProposalsList : RemoteCommand<MethodsTypes.ProposalsListParams, MethodsTypes.ProposalsListResult>("proposals.list", "control", serializer(), serializer())
+  object ProposalsList : RemoteCommand<MethodsTypes.ProposalsListParams, MethodsTypes.ProposalsListResult>("proposals.list", "monitor", serializer(), serializer())
 
   object ProposalsPerformCleanup : RemoteCommand<MethodsTypes.ProposalsPerformCleanupParams, MethodsTypes.ProposalsPerformCleanupResult>("proposals.perform_cleanup", "control", serializer(), serializer())
 
@@ -4747,17 +4747,17 @@ object Methods {
 
   object ReviewGuidesGenerate : RemoteCommand<MethodsTypes.ReviewGuidesGenerateParams, MethodsTypes.ReviewGuidesGenerateResult>("review_guides.generate", "control", serializer(), serializer())
 
-  object ReviewGuidesGet : RemoteCommand<MethodsTypes.ReviewGuidesGetParams, MethodsTypes.ReviewGuidesGetResult>("review_guides.get", "control", serializer(), serializer())
+  object ReviewGuidesGet : RemoteCommand<MethodsTypes.ReviewGuidesGetParams, MethodsTypes.ReviewGuidesGetResult>("review_guides.get", "monitor", serializer(), serializer())
 
   object RunnerUpdatesDismiss : RemoteCommand<MethodsTypes.RunnerUpdatesDismissParams, RunnerUpdatesState>("runner_updates.dismiss", "control", serializer(), serializer())
 
-  object RunnerUpdatesGet : RemoteCommand<MethodsTypes.RunnerUpdatesGetParams, RunnerUpdatesState>("runner_updates.get", "control", serializer(), serializer())
+  object RunnerUpdatesGet : RemoteCommand<MethodsTypes.RunnerUpdatesGetParams, RunnerUpdatesState>("runner_updates.get", "monitor", serializer(), serializer())
 
   object RunnerUpdatesUpdate : RemoteCommand<MethodsTypes.RunnerUpdatesUpdateParams, RunnerUpdatesState>("runner_updates.update", "control", serializer(), serializer())
 
-  object RunnersAccounts : RemoteCommand<MethodsTypes.RunnersAccountsParams, MethodsTypes.RunnersAccountsResult>("runners.accounts", "control", serializer(), serializer())
+  object RunnersAccounts : RemoteCommand<MethodsTypes.RunnersAccountsParams, MethodsTypes.RunnersAccountsResult>("runners.accounts", "monitor", serializer(), serializer())
 
-  object RunnersRegistry : RemoteCommand<MethodsTypes.RunnersRegistryParams, RunnerRegistryListing>("runners.registry", "control", serializer(), serializer())
+  object RunnersRegistry : RemoteCommand<MethodsTypes.RunnersRegistryParams, RunnerRegistryListing>("runners.registry", "monitor", serializer(), serializer())
 
   object RunnersRegistryAdd : RemoteCommand<MethodsTypes.RunnersRegistryAddParams, MethodsTypes.RunnersRegistryAddResult>("runners.registry_add", "control", serializer(), serializer())
 
@@ -4767,31 +4767,31 @@ object Methods {
 
   object ScratchPadsCreate : RemoteCommand<MethodsTypes.ScratchPadsCreateParams, MethodsTypes.ScratchPadsCreateResult>("scratch_pads.create", "control", serializer(), serializer())
 
-  object ScratchPadsList : RemoteCommand<MethodsTypes.ScratchPadsListParams, MethodsTypes.ScratchPadsListResult>("scratch_pads.list", "control", serializer(), serializer())
+  object ScratchPadsList : RemoteCommand<MethodsTypes.ScratchPadsListParams, MethodsTypes.ScratchPadsListResult>("scratch_pads.list", "monitor", serializer(), serializer())
 
   object SecretRespond : RemoteCommand<MethodsTypes.SecretRespondParams, MethodsTypes.SecretRespondResult>("secret.respond", "control", serializer(), serializer())
 
   object SessionsArchive : RemoteCommand<MethodsTypes.SessionsArchiveParams, MethodsTypes.SessionsArchiveResult>("sessions.archive", "control", serializer(), serializer())
 
-  object SessionsBranchLog : RemoteCommand<MethodsTypes.SessionsBranchLogParams, MethodsTypes.SessionsBranchLogResult>("sessions.branch_log", "control", serializer(), serializer())
+  object SessionsBranchLog : RemoteCommand<MethodsTypes.SessionsBranchLogParams, MethodsTypes.SessionsBranchLogResult>("sessions.branch_log", "monitor", serializer(), serializer())
 
-  object SessionsBranchPrUrl : RemoteCommand<MethodsTypes.SessionsBranchPrUrlParams, MethodsTypes.SessionsBranchPrUrlResult>("sessions.branch_pr_url", "control", serializer(), serializer())
+  object SessionsBranchPrUrl : RemoteCommand<MethodsTypes.SessionsBranchPrUrlParams, MethodsTypes.SessionsBranchPrUrlResult>("sessions.branch_pr_url", "monitor", serializer(), serializer())
 
-  object SessionsBranches : RemoteCommand<MethodsTypes.SessionsBranchesParams, MethodsTypes.SessionsBranchesResult>("sessions.branches", "control", serializer(), serializer())
+  object SessionsBranches : RemoteCommand<MethodsTypes.SessionsBranchesParams, MethodsTypes.SessionsBranchesResult>("sessions.branches", "monitor", serializer(), serializer())
 
   object SessionsCheckout : RemoteCommand<MethodsTypes.SessionsCheckoutParams, MethodsTypes.SessionsCheckoutResult>("sessions.checkout", "control", serializer(), serializer())
 
   object SessionsCommit : RemoteCommand<MethodsTypes.SessionsCommitParams, MethodsTypes.SessionsCommitResult>("sessions.commit", "control", serializer(), serializer())
 
-  object SessionsCommitDiff : RemoteCommand<MethodsTypes.SessionsCommitDiffParams, MethodsTypes.SessionsCommitDiffResult>("sessions.commit_diff", "control", serializer(), serializer())
+  object SessionsCommitDiff : RemoteCommand<MethodsTypes.SessionsCommitDiffParams, MethodsTypes.SessionsCommitDiffResult>("sessions.commit_diff", "monitor", serializer(), serializer())
 
-  object SessionsCommitIdentity : RemoteCommand<MethodsTypes.SessionsCommitIdentityParams, MethodsTypes.SessionsCommitIdentityResult>("sessions.commit_identity", "control", serializer(), serializer())
+  object SessionsCommitIdentity : RemoteCommand<MethodsTypes.SessionsCommitIdentityParams, MethodsTypes.SessionsCommitIdentityResult>("sessions.commit_identity", "monitor", serializer(), serializer())
 
-  object SessionsCompare : RemoteCommand<MethodsTypes.SessionsCompareParams, MethodsTypes.SessionsCompareResult>("sessions.compare", "control", serializer(), serializer())
+  object SessionsCompare : RemoteCommand<MethodsTypes.SessionsCompareParams, MethodsTypes.SessionsCompareResult>("sessions.compare", "monitor", serializer(), serializer())
 
-  object SessionsCompareBranches : RemoteCommand<MethodsTypes.SessionsCompareBranchesParams, RemoteBranchCompare>("sessions.compare_branches", "control", serializer(), serializer())
+  object SessionsCompareBranches : RemoteCommand<MethodsTypes.SessionsCompareBranchesParams, RemoteBranchCompare>("sessions.compare_branches", "monitor", serializer(), serializer())
 
-  object SessionsCompareScreenshot : RemoteCommand<MethodsTypes.SessionsCompareScreenshotParams, MethodsTypes.SessionsCompareScreenshotResult>("sessions.compare_screenshot", "control", serializer(), serializer())
+  object SessionsCompareScreenshot : RemoteCommand<MethodsTypes.SessionsCompareScreenshotParams, MethodsTypes.SessionsCompareScreenshotResult>("sessions.compare_screenshot", "monitor", serializer(), serializer())
 
   object SessionsCreate : RemoteCommand<MethodsTypes.SessionsCreateParams, MethodsTypes.SessionsCreateResult>("sessions.create", "control", serializer(), serializer())
 
@@ -4803,9 +4803,9 @@ object Methods {
 
   object SessionsDeleteBranch : RemoteCommand<MethodsTypes.SessionsDeleteBranchParams, MethodsTypes.SessionsDeleteBranchResult>("sessions.delete_branch", "control", serializer(), serializer())
 
-  object SessionsDiff : RemoteCommand<MethodsTypes.SessionsDiffParams, MethodsTypes.SessionsDiffResult>("sessions.diff", "control", serializer(), serializer())
+  object SessionsDiff : RemoteCommand<MethodsTypes.SessionsDiffParams, MethodsTypes.SessionsDiffResult>("sessions.diff", "monitor", serializer(), serializer())
 
-  object SessionsDiffRange : RemoteCommand<MethodsTypes.SessionsDiffRangeParams, MethodsTypes.SessionsDiffRangeResult>("sessions.diff_range", "control", serializer(), serializer())
+  object SessionsDiffRange : RemoteCommand<MethodsTypes.SessionsDiffRangeParams, MethodsTypes.SessionsDiffRangeResult>("sessions.diff_range", "monitor", serializer(), serializer())
 
   object SessionsDraftCommitMessage : RemoteCommand<MethodsTypes.SessionsDraftCommitMessageParams, MethodsTypes.SessionsDraftCommitMessageResult>("sessions.draft_commit_message", "control", serializer(), serializer())
 
@@ -4813,15 +4813,15 @@ object Methods {
 
   object SessionsFixConflicts : RemoteCommand<MethodsTypes.SessionsFixConflictsParams, MethodsTypes.SessionsFixConflictsResult>("sessions.fix_conflicts", "control", serializer(), serializer())
 
-  object SessionsGitStatus : RemoteCommand<MethodsTypes.SessionsGitStatusParams, MethodsTypes.SessionsGitStatusResult>("sessions.git_status", "control", serializer(), serializer())
+  object SessionsGitStatus : RemoteCommand<MethodsTypes.SessionsGitStatusParams, MethodsTypes.SessionsGitStatusResult>("sessions.git_status", "monitor", serializer(), serializer())
 
   object SessionsKeepCompare : RemoteCommand<MethodsTypes.SessionsKeepCompareParams, MethodsTypes.SessionsKeepCompareResult>("sessions.keep_compare", "control", serializer(), serializer())
 
   object SessionsLandStack : RemoteCommand<MethodsTypes.SessionsLandStackParams, LandStackResult>("sessions.land_stack", "control", serializer(), serializer())
 
-  object SessionsLineAttribution : RemoteCommand<MethodsTypes.SessionsLineAttributionParams, LineAttribution>("sessions.line_attribution", "control", serializer(), serializer())
+  object SessionsLineAttribution : RemoteCommand<MethodsTypes.SessionsLineAttributionParams, LineAttribution>("sessions.line_attribution", "monitor", serializer(), serializer())
 
-  object SessionsList : RemoteCommand<MethodsTypes.SessionsListParams, MethodsTypes.SessionsListResult>("sessions.list", "control", serializer(), serializer())
+  object SessionsList : RemoteCommand<MethodsTypes.SessionsListParams, MethodsTypes.SessionsListResult>("sessions.list", "monitor", serializer(), serializer())
 
   object SessionsMakeCrossProject : RemoteCommand<MethodsTypes.SessionsMakeCrossProjectParams, MethodsTypes.SessionsMakeCrossProjectResult>("sessions.make_cross_project", "control", serializer(), serializer())
 
@@ -4829,11 +4829,11 @@ object Methods {
 
   object SessionsMergeBase : RemoteCommand<MethodsTypes.SessionsMergeBaseParams, MethodsTypes.SessionsMergeBaseResult>("sessions.merge_base", "control", serializer(), serializer())
 
-  object SessionsMergeBlockers : RemoteCommand<MethodsTypes.SessionsMergeBlockersParams, MethodsTypes.SessionsMergeBlockersResult>("sessions.merge_blockers", "control", serializer(), serializer())
+  object SessionsMergeBlockers : RemoteCommand<MethodsTypes.SessionsMergeBlockersParams, MethodsTypes.SessionsMergeBlockersResult>("sessions.merge_blockers", "monitor", serializer(), serializer())
 
   object SessionsMergeBranch : RemoteCommand<MethodsTypes.SessionsMergeBranchParams, MethodsTypes.SessionsMergeBranchResult>("sessions.merge_branch", "control", serializer(), serializer())
 
-  object SessionsMergeConflicts : RemoteCommand<MethodsTypes.SessionsMergeConflictsParams, MethodsTypes.SessionsMergeConflictsResult>("sessions.merge_conflicts", "control", serializer(), serializer())
+  object SessionsMergeConflicts : RemoteCommand<MethodsTypes.SessionsMergeConflictsParams, MethodsTypes.SessionsMergeConflictsResult>("sessions.merge_conflicts", "monitor", serializer(), serializer())
 
   object SessionsPause : RemoteCommand<MethodsTypes.SessionsPauseParams, PauseSessionResult>("sessions.pause", "control", serializer(), serializer())
 
@@ -4877,7 +4877,7 @@ object Methods {
 
   object SessionsSnooze : RemoteCommand<MethodsTypes.SessionsSnoozeParams, MethodsTypes.SessionsSnoozeResult>("sessions.snooze", "control", serializer(), serializer())
 
-  object SessionsStack : RemoteCommand<MethodsTypes.SessionsStackParams, MethodsTypes.SessionsStackResult>("sessions.stack", "control", serializer(), serializer())
+  object SessionsStack : RemoteCommand<MethodsTypes.SessionsStackParams, MethodsTypes.SessionsStackResult>("sessions.stack", "monitor", serializer(), serializer())
 
   object SessionsStartOptions : RemoteCommand<MethodsTypes.SessionsStartOptionsParams, MethodsTypes.SessionsStartOptionsResult>("sessions.start_options", "control", serializer(), serializer())
 
@@ -4885,27 +4885,27 @@ object Methods {
 
   object SessionsStashDrop : RemoteCommand<MethodsTypes.SessionsStashDropParams, MethodsTypes.SessionsStashDropResult>("sessions.stash_drop", "control", serializer(), serializer())
 
-  object SessionsStashes : RemoteCommand<MethodsTypes.SessionsStashesParams, MethodsTypes.SessionsStashesResult>("sessions.stashes", "control", serializer(), serializer())
+  object SessionsStashes : RemoteCommand<MethodsTypes.SessionsStashesParams, MethodsTypes.SessionsStashesResult>("sessions.stashes", "monitor", serializer(), serializer())
 
-  object SessionsTags : RemoteCommand<MethodsTypes.SessionsTagsParams, MethodsTypes.SessionsTagsResult>("sessions.tags", "control", serializer(), serializer())
+  object SessionsTags : RemoteCommand<MethodsTypes.SessionsTagsParams, MethodsTypes.SessionsTagsResult>("sessions.tags", "monitor", serializer(), serializer())
 
-  object SessionsTimeline : RemoteCommand<MethodsTypes.SessionsTimelineParams, MethodsTypes.SessionsTimelineResult>("sessions.timeline", "control", serializer(), serializer())
+  object SessionsTimeline : RemoteCommand<MethodsTypes.SessionsTimelineParams, MethodsTypes.SessionsTimelineResult>("sessions.timeline", "monitor", serializer(), serializer())
 
-  object SessionsTurns : RemoteCommand<MethodsTypes.SessionsTurnsParams, MethodsTypes.SessionsTurnsResult>("sessions.turns", "control", serializer(), serializer())
+  object SessionsTurns : RemoteCommand<MethodsTypes.SessionsTurnsParams, MethodsTypes.SessionsTurnsResult>("sessions.turns", "monitor", serializer(), serializer())
 
   object SessionsUndoRestore : RemoteCommand<MethodsTypes.SessionsUndoRestoreParams, MethodsTypes.SessionsUndoRestoreResult>("sessions.undo_restore", "control", serializer(), serializer())
 
   object SessionsUploadAttachment : RemoteCommand<MethodsTypes.SessionsUploadAttachmentParams, MethodsTypes.SessionsUploadAttachmentResult>("sessions.upload_attachment", "control", serializer(), serializer())
 
-  object SessionsViewedFiles : RemoteCommand<MethodsTypes.SessionsViewedFilesParams, MethodsTypes.SessionsViewedFilesResult>("sessions.viewed_files", "control", serializer(), serializer())
+  object SessionsViewedFiles : RemoteCommand<MethodsTypes.SessionsViewedFilesParams, MethodsTypes.SessionsViewedFilesResult>("sessions.viewed_files", "monitor", serializer(), serializer())
 
-  object SessionsViewing : RemoteCommand<MethodsTypes.SessionsViewingParams, MethodsTypes.SessionsViewingResult>("sessions.viewing", "control", serializer(), serializer())
+  object SessionsViewing : RemoteCommand<MethodsTypes.SessionsViewingParams, MethodsTypes.SessionsViewingResult>("sessions.viewing", "monitor", serializer(), serializer())
 
   object SessionsWatchPullRequest : RemoteCommand<MethodsTypes.SessionsWatchPullRequestParams, MethodsTypes.SessionsWatchPullRequestResult>("sessions.watch_pull_request", "control", serializer(), serializer())
 
   object SkillsInstall : RemoteCommand<MethodsTypes.SkillsInstallParams, SkillInstallResult>("skills.install", "control", serializer(), serializer())
 
-  object SkillsList : RemoteCommand<MethodsTypes.SkillsListParams, MethodsTypes.SkillsListResult>("skills.list", "control", serializer(), serializer())
+  object SkillsList : RemoteCommand<MethodsTypes.SkillsListParams, MethodsTypes.SkillsListResult>("skills.list", "monitor", serializer(), serializer())
 
   object SkillsRemove : RemoteCommand<MethodsTypes.SkillsRemoveParams, MethodsTypes.SkillsRemoveResult>("skills.remove", "control", serializer(), serializer())
 
@@ -4917,13 +4917,13 @@ object Methods {
 
   object SlackDisconnect : RemoteCommand<MethodsTypes.SlackDisconnectParams, MethodsTypes.SlackDisconnectResult>("slack.disconnect", "control", serializer(), serializer())
 
-  object SlackManifest : RemoteCommand<MethodsTypes.SlackManifestParams, MethodsTypes.SlackManifestResult>("slack.manifest", "control", serializer(), serializer())
+  object SlackManifest : RemoteCommand<MethodsTypes.SlackManifestParams, MethodsTypes.SlackManifestResult>("slack.manifest", "monitor", serializer(), serializer())
 
   object SlackSetUntaggedRoute : RemoteCommand<MethodsTypes.SlackSetUntaggedRouteParams, MethodsTypes.SlackSetUntaggedRouteResult>("slack.set_untagged_route", "control", serializer(), serializer())
 
-  object SlackStatus : RemoteCommand<MethodsTypes.SlackStatusParams, MethodsTypes.SlackStatusResult>("slack.status", "control", serializer(), serializer())
+  object SlackStatus : RemoteCommand<MethodsTypes.SlackStatusParams, MethodsTypes.SlackStatusResult>("slack.status", "monitor", serializer(), serializer())
 
-  object StarPromptGet : RemoteCommand<MethodsTypes.StarPromptGetParams, StarPromptState>("star_prompt.get", "control", serializer(), serializer())
+  object StarPromptGet : RemoteCommand<MethodsTypes.StarPromptGetParams, StarPromptState>("star_prompt.get", "monitor", serializer(), serializer())
 
   object StarPromptRespond : RemoteCommand<MethodsTypes.StarPromptRespondParams, StarPromptResponse>("star_prompt.respond", "control", serializer(), serializer())
 
@@ -4943,11 +4943,11 @@ object Methods {
 
   object TeammatesEditSlackPost : RemoteCommand<MethodsTypes.TeammatesEditSlackPostParams, MethodsTypes.TeammatesEditSlackPostResult>("teammates.edit_slack_post", "control", serializer(), serializer())
 
-  object TeammatesGet : RemoteCommand<MethodsTypes.TeammatesGetParams, MethodsTypes.TeammatesGetResult>("teammates.get", "control", serializer(), serializer())
+  object TeammatesGet : RemoteCommand<MethodsTypes.TeammatesGetParams, MethodsTypes.TeammatesGetResult>("teammates.get", "monitor", serializer(), serializer())
 
-  object TeammatesList : RemoteCommand<MethodsTypes.TeammatesListParams, MethodsTypes.TeammatesListResult>("teammates.list", "control", serializer(), serializer())
+  object TeammatesList : RemoteCommand<MethodsTypes.TeammatesListParams, MethodsTypes.TeammatesListResult>("teammates.list", "monitor", serializer(), serializer())
 
-  object TeammatesMemories : RemoteCommand<MethodsTypes.TeammatesMemoriesParams, MethodsTypes.TeammatesMemoriesResult>("teammates.memories", "control", serializer(), serializer())
+  object TeammatesMemories : RemoteCommand<MethodsTypes.TeammatesMemoriesParams, MethodsTypes.TeammatesMemoriesResult>("teammates.memories", "monitor", serializer(), serializer())
 
   object TeammatesOpenThread : RemoteCommand<MethodsTypes.TeammatesOpenThreadParams, OpenedTeammateThread>("teammates.open_thread", "control", serializer(), serializer())
 
@@ -4963,43 +4963,43 @@ object Methods {
 
   object TeammatesSaveSoul : RemoteCommand<MethodsTypes.TeammatesSaveSoulParams, MethodsTypes.TeammatesSaveSoulResult>("teammates.save_soul", "control", serializer(), serializer())
 
-  object TeammatesTemplates : RemoteCommand<MethodsTypes.TeammatesTemplatesParams, MethodsTypes.TeammatesTemplatesResult>("teammates.templates", "control", serializer(), serializer())
+  object TeammatesTemplates : RemoteCommand<MethodsTypes.TeammatesTemplatesParams, MethodsTypes.TeammatesTemplatesResult>("teammates.templates", "monitor", serializer(), serializer())
 
-  object TeammatesThreads : RemoteCommand<MethodsTypes.TeammatesThreadsParams, MethodsTypes.TeammatesThreadsResult>("teammates.threads", "control", serializer(), serializer())
+  object TeammatesThreads : RemoteCommand<MethodsTypes.TeammatesThreadsParams, MethodsTypes.TeammatesThreadsResult>("teammates.threads", "monitor", serializer(), serializer())
 
   object TeammatesUpdate : RemoteCommand<MethodsTypes.TeammatesUpdateParams, MethodsTypes.TeammatesUpdateResult>("teammates.update", "control", serializer(), serializer())
 
-  object TerminalsList : RemoteCommand<MethodsTypes.TerminalsListParams, MethodsTypes.TerminalsListResult>("terminals.list", "control", serializer(), serializer())
+  object TerminalsList : RemoteCommand<MethodsTypes.TerminalsListParams, MethodsTypes.TerminalsListResult>("terminals.list", "monitor", serializer(), serializer())
 
-  object TerminalsRead : RemoteCommand<MethodsTypes.TerminalsReadParams, RemoteTerminalOutput>("terminals.read", "control", serializer(), serializer())
+  object TerminalsRead : RemoteCommand<MethodsTypes.TerminalsReadParams, RemoteTerminalOutput>("terminals.read", "monitor", serializer(), serializer())
 
-  object TerminalsScrollback : RemoteCommand<MethodsTypes.TerminalsScrollbackParams, MethodsTypes.TerminalsScrollbackResult>("terminals.scrollback", "control", serializer(), serializer())
+  object TerminalsScrollback : RemoteCommand<MethodsTypes.TerminalsScrollbackParams, MethodsTypes.TerminalsScrollbackResult>("terminals.scrollback", "monitor", serializer(), serializer())
 
   object TriageStart : RemoteCommand<MethodsTypes.TriageStartParams, MethodsTypes.TriageStartResult>("triage.start", "control", serializer(), serializer())
 
-  object UsageLimits : RemoteCommand<MethodsTypes.UsageLimitsParams, ClaudeUsageLimits>("usage.limits", "control", serializer(), serializer())
+  object UsageLimits : RemoteCommand<MethodsTypes.UsageLimitsParams, ClaudeUsageLimits>("usage.limits", "monitor", serializer(), serializer())
 
-  object UsageModelFilter : RemoteCommand<MethodsTypes.UsageModelFilterParams, MethodsTypes.UsageModelFilterResult>("usage.model_filter", "control", serializer(), serializer())
+  object UsageModelFilter : RemoteCommand<MethodsTypes.UsageModelFilterParams, MethodsTypes.UsageModelFilterResult>("usage.model_filter", "monitor", serializer(), serializer())
 
-  object UsagePrices : RemoteCommand<MethodsTypes.UsagePricesParams, dev.houwert.argus.kit.protocol.generated.UsagePrices>("usage.prices", "control", serializer(), serializer())
+  object UsagePrices : RemoteCommand<MethodsTypes.UsagePricesParams, dev.houwert.argus.kit.protocol.generated.UsagePrices>("usage.prices", "monitor", serializer(), serializer())
 
   object UsageSetModelFilter : RemoteCommand<MethodsTypes.UsageSetModelFilterParams, MethodsTypes.UsageSetModelFilterResult>("usage.set_model_filter", "control", serializer(), serializer())
 
   object UsageSetPrices : RemoteCommand<MethodsTypes.UsageSetPricesParams, dev.houwert.argus.kit.protocol.generated.UsagePrices>("usage.set_prices", "control", serializer(), serializer())
 
-  object UsageSummary : RemoteCommand<MethodsTypes.UsageSummaryParams, ClaudeUsageSummary>("usage.summary", "control", serializer(), serializer())
+  object UsageSummary : RemoteCommand<MethodsTypes.UsageSummaryParams, ClaudeUsageSummary>("usage.summary", "monitor", serializer(), serializer())
 
   object WidgetsCompose : RemoteCommand<MethodsTypes.WidgetsComposeParams, OpenedAssistant>("widgets.compose", "control", serializer(), serializer())
 
   object WidgetsDelete : RemoteCommand<MethodsTypes.WidgetsDeleteParams, MethodsTypes.WidgetsDeleteResult>("widgets.delete", "control", serializer(), serializer())
 
-  object WidgetsList : RemoteCommand<MethodsTypes.WidgetsListParams, MethodsTypes.WidgetsListResult>("widgets.list", "control", serializer(), serializer())
+  object WidgetsList : RemoteCommand<MethodsTypes.WidgetsListParams, MethodsTypes.WidgetsListResult>("widgets.list", "monitor", serializer(), serializer())
 
   object WidgetsRefresh : RemoteCommand<MethodsTypes.WidgetsRefreshParams, MethodsTypes.WidgetsRefreshResult>("widgets.refresh", "control", serializer(), serializer())
 
-  object WidgetsTemplates : RemoteCommand<MethodsTypes.WidgetsTemplatesParams, MethodsTypes.WidgetsTemplatesResult>("widgets.templates", "control", serializer(), serializer())
+  object WidgetsTemplates : RemoteCommand<MethodsTypes.WidgetsTemplatesParams, MethodsTypes.WidgetsTemplatesResult>("widgets.templates", "monitor", serializer(), serializer())
 
-  object WorktreesCleanupPreview : RemoteCommand<MethodsTypes.WorktreesCleanupPreviewParams, WorktreeCleanupPreview>("worktrees.cleanup_preview", "control", serializer(), serializer())
+  object WorktreesCleanupPreview : RemoteCommand<MethodsTypes.WorktreesCleanupPreviewParams, WorktreeCleanupPreview>("worktrees.cleanup_preview", "monitor", serializer(), serializer())
 
   object WorktreesCleanupRun : RemoteCommand<MethodsTypes.WorktreesCleanupRunParams, WorktreeCleanupSweep>("worktrees.cleanup_run", "control", serializer(), serializer())
 

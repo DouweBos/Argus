@@ -505,6 +505,15 @@ function commandsFile(): string {
   );
 }
 
+function methodTier(name: string): string {
+  const tier = (protocol.REMOTE_METHODS as Record<string, string>)[name];
+  if (!tier) {
+    throw new Error(`remote method ${name} has no tier in REMOTE_METHODS`);
+  }
+
+  return tier;
+}
+
 function methodsFile(): string {
   const emitter = new Emitter();
   const entries: string[] = [];
@@ -523,7 +532,7 @@ function methodsFile(): string {
       : "IgnoredResult";
     emitter.append(own);
     entries.push(
-      `  object ${base} : RemoteCommand<${unshadow(p, params)}, ${unshadow(r, params)}>(${ktString(name)}, "control", serializer(), serializer())`,
+      `  object ${base} : RemoteCommand<${unshadow(p, params)}, ${unshadow(r, params)}>(${ktString(name)}, ${ktString(methodTier(name))}, serializer(), serializer())`,
     );
   }
 
