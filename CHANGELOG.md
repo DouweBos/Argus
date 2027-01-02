@@ -1,5 +1,15 @@
 # argus
 
+## 0.104.0
+
+### Minor Changes
+
+- 4267241: Agents can show an image from their worktree or scratchpad right in their reply: a line with only `![alt](/path/to/image.png)` draws the image, and clicking it opens the image viewer. Web images in a reply stay links and are never loaded.
+
+### Patch Changes
+
+- 9bdd14e: Files an agent saves in its scratchpad, such as screenshots and frame sheets, now open from the chat's links on your phone.
+
 ## 0.103.0
 
 ### Minor Changes
